@@ -1,0 +1,284 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Fleet Decarbonization & Haul Energy Modeling — SmartMine Edge AI-CPS{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header with Breadcrumb & Status -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-slate-800/80">
+        <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-semibold tracking-wide mb-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span>Module 2 &bull; Haul Energy Modeling & Decarbonization</span>
+                <span>&bull;</span>
+                <span class="text-slate-400 font-mono">TEXMiN CoE</span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">Autonomous Fleet Energy & Fuel Simulator</h1>
+            <p class="text-sm text-slate-400 mt-1.5 max-w-3xl leading-relaxed">
+                Calibrated against 292 empirical shift runs across MT96L, RTH136, and SKT105E autonomous haul units.
+                Evaluates Specific Fuel Consumption (<span class="font-mono text-amber-300">\(L/(\text{km}\cdot\text{t})\)</span>), Road Quality Index (RQI 1–5), and ramp elevation lift for net-zero carbon targeting.
+            </p>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-medium font-mono">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                Real-Time Physical Solver
+            </span>
+            <button onclick="presetOptimalRoad()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition active:scale-95 shadow-sm">
+                Preset RQI 5 (Best)
+            </button>
+        </div>
+    </div>
+
+    {% if model_error %}
+    <div id="energyModelErrorBanner" class="p-4 rounded-2xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-xs font-semibold">
+        ENERGY MODEL UNAVAILABLE: {{ model_error }} No predicted SFC scenario is reported.
+    </div>
+    {% endif %}
+
+    <!-- Main Grid: Interactive What-If Simulator & Results -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Interactive Fuel Simulator Controls Panel -->
+        <div class="p-6 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 shadow-xl shadow-black/40 space-y-6">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800/80">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white tracking-wide">Route Parameters</h3>
+                        <p class="text-[11px] text-slate-400">What-if trajectory variables</p>
+                    </div>
+                </div>
+                <span class="text-[10px] text-amber-400 font-mono px-2 py-0.5 rounded-md bg-amber-950/60 border border-amber-800/40">Dynamic Solver</span>
+            </div>
+
+            <div class="space-y-5 text-xs">
+                <!-- Vehicle Selector -->
+                <div>
+                    <label class="block text-slate-300 font-medium mb-1.5">Autonomous Hauler Model</label>
+                    <select id="selectTruckModel" onchange="calculateFuelLive()" class="w-full px-3.5 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-slate-100 text-xs font-medium focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition">
+                        {% for key, v in vehicles.items %}
+                        <option value="{{ key }}" {% if form_data.truck_model == key or result.truck_model == key %}selected{% endif %}>
+                            {{ v.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Payload Slider -->
+                <div>
+                    <div class="flex justify-between items-center text-slate-300 mb-1.5">
+                        <span class="font-medium">Payload Carried:</span>
+                        <span id="labelPayload" class="font-mono text-amber-400 font-bold text-sm bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-800/30">{{ result.payload_tons }} t</span>
+                    </div>
+                    <input id="sliderPayload" type="range" min="30" max="160" step="1" value="{{ result.payload_tons }}" oninput="updateFuelParams()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                    <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                        <span>30 t (Empty)</span>
+                        <span>95 t (Nominal)</span>
+                        <span>160 t (Overload)</span>
+                    </div>
+                </div>
+
+                <!-- Distance Slider -->
+                <div>
+                    <div class="flex justify-between items-center text-slate-300 mb-1.5">
+                        <span class="font-medium">One-Way Haul Distance:</span>
+                        <span id="labelDistance" class="font-mono text-amber-400 font-bold text-sm bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-800/30">{{ result.haul_distance_km }} km</span>
+                    </div>
+                    <input id="sliderDistance" type="range" min="1.0" max="12.0" step="0.2" value="{{ result.haul_distance_km }}" oninput="updateFuelParams()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                    <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                        <span>1.0 km (Bench Pit)</span>
+                        <span>5.5 km</span>
+                        <span>12.0 km (Dispersed Dump)</span>
+                    </div>
+                </div>
+
+                <!-- Elevation Lift Slider -->
+                <div>
+                    <div class="flex justify-between items-center text-slate-300 mb-1.5">
+                        <span class="font-medium">Pit Elevation Lift:</span>
+                        <span id="labelElevation" class="font-mono text-amber-400 font-bold text-sm bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-800/30">{{ result.elevation_lift_m }} m</span>
+                    </div>
+                    <input id="sliderElevation" type="range" min="0" max="220" step="5" value="{{ result.elevation_lift_m }}" oninput="updateFuelParams()" class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                    <div class="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                        <span>0 m (Flat Surface)</span>
+                        <span>110 m</span>
+                        <span>220 m (Deep Pit Ramp)</span>
+                    </div>
+                </div>
+
+                <!-- Road Quality Selector -->
+                <div>
+                    <label class="block text-slate-300 font-medium mb-1.5">Haul Road Quality Index (RQI)</label>
+                    <select id="selectRqi" onchange="calculateFuelLive()" class="w-full px-3.5 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-slate-100 text-xs font-medium focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition">
+                        <option value="1" {% if result.rqi == 1 %}selected{% endif %}>RQI 1: Rutted, Soft, Heavy Rolling Resistance (+28%)</option>
+                        <option value="2" {% if result.rqi == 2 %}selected{% endif %}>RQI 2: Uneven Loose Gravel (+15%)</option>
+                        <option value="3" {% if result.rqi == 3 or not result.rqi %}selected{% endif %}>RQI 3: Standard Graded Haulway (Baseline)</option>
+                        <option value="4" {% if result.rqi == 4 %}selected{% endif %}>RQI 4: Smooth Compacted & Watered (-8%)</option>
+                        <option value="5" {% if result.rqi == 5 %}selected{% endif %}>RQI 5: Hard-Packed Treated High-Speed (-16%)</option>
+                    </select>
+                </div>
+
+                <div class="pt-3">
+                    <button onclick="calculateFuelLive()" class="w-full py-3 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-bold rounded-xl transition shadow-lg shadow-amber-600/30 text-xs active:scale-95 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>Recalculate Energy Profile</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calculated Energy Profile Outputs (2 Cols) -->
+        <div class="lg:col-span-2 space-y-6">
+            <div class="p-6 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 shadow-xl shadow-black/40 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
+                    <div>
+                        <span class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Simulated Energy Profile</span>
+                        <h3 id="resTruckName" class="text-2xl font-black text-white mt-1">{{ result.truck_name }}</h3>
+                        <div id="resRating" class="text-xs font-semibold {{ result.rating_color }} mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800">
+                            Rating: {{ result.efficiency_rating }}
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Specific Fuel Consumption (SFC)</div>
+                        <div class="text-3xl font-black text-amber-400 font-mono mt-0.5">
+                            <span id="resSfc">{{ result.sfc }}</span> <span class="text-xs text-slate-400 font-normal">L/(km·t)</span>
+                        </div>
+                        <div class="text-[10px] text-slate-500 font-mono mt-0.5"><span id="modelSource">{{ result.model_source }}</span> · Assumed reference: <span id="resBaseline" class="text-slate-400">{{ result.sfc_baseline }}</span> L/(km·t)</div>
+                    </div>
+                </div>
+
+                <!-- Metrics Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition">
+                        <div class="text-slate-400 text-[11px] font-medium">Trip Fuel Consumed</div>
+                        <div id="resFuelLiters" class="text-2xl font-black text-white mt-1.5 font-mono">{{ result.total_fuel_liters }} L</div>
+                        <div id="resFuelDelta" class="text-[10px] font-bold mt-1.5 {% if result.fuel_delta_pct > 0 %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                            {{ result.fuel_delta_pct|stringformat:"+0.1f" }}% vs Baseline
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition">
+                        <div class="text-slate-400 text-[11px] font-medium">Direct Fuel Cost</div>
+                        <div id="resCostInr" class="text-2xl font-black text-white mt-1.5 font-mono">&#8377; {{ result.cost_inr|floatformat:0 }}</div>
+                        <div class="text-[10px] text-slate-500 mt-1.5">@ &#8377; 92.50 / Liter</div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition">
+                        <div class="text-slate-400 text-[11px] font-medium">CO2 Footprint</div>
+                        <div id="resCo2" class="text-2xl font-black text-rose-400 mt-1.5 font-mono">{{ result.co2_kg }} kg</div>
+                        <div class="text-[10px] text-slate-500 mt-1.5 font-mono">2.68 kg CO2 / L</div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-emerald-500/40 transition">
+                        <div class="text-emerald-400 text-[11px] font-medium">Assumed grading difference</div>
+                        <div id="resSavingsInr" class="text-2xl font-black text-emerald-400 mt-1.5 font-mono">&#8377; {{ result.potential_savings_inr|floatformat:0 }}</div>
+                        <div id="resSavingsLiters" class="text-[10px] text-emerald-400/90 mt-1.5 font-mono">{{ result.potential_savings_liters }} L scenario difference</div>
+                    </div>
+                </div>
+
+                <!-- Operational Recommendation -->
+                <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800/80 text-xs space-y-2">
+                    <div class="font-bold text-slate-200 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                        <span>Decarbonization & Haul Optimization Guidance:</span>
+                    </div>
+                    <p id="resRecommendation" class="text-slate-300 leading-relaxed font-mono bg-slate-900/60 p-3 rounded-xl border border-slate-800/60">
+                        {{ result.recommendation }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Empirical Figures Gallery -->
+            <div class="p-6 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 shadow-xl shadow-black/40 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Empirical Fuel Sensitivity Studies (292 Shift Records)</h3>
+                    <span class="text-[10px] text-slate-500 font-mono">Dataset: Open-pit Unmanned Haulers</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition">
+                        <img src="/reports/eda_figures/energy_fuel_vs_road_quality.png" alt="Fuel vs Road Quality (optional local asset)" onerror="this.style.display='none'" class="w-full h-44 object-cover rounded-xl">
+                        <div class="text-[11px] font-semibold text-slate-300 mt-2.5">Fuel Consumption Rate vs Road Quality Index (RQI)</div>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Empirical shift sensitivity curve (optional figure provisioned via SMARTMINE_REPORTS_DIR)</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-slate-700 transition">
+                        <img src="/reports/eda_figures/energy_fuel_vs_elevation.png" alt="Fuel vs Elevation (optional local asset)" onerror="this.style.display='none'" class="w-full h-44 object-cover rounded-xl">
+                        <div class="text-[11px] font-semibold text-slate-300 mt-2.5">Specific Fuel Burn vs Pit Elevation Lift (Meters)</div>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Exponential work gradient curve on deep-pit haul ramps</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let fuelDebounce = null;
+
+    function updateFuelParams() {
+        const payload = document.getElementById('sliderPayload').value;
+        const dist = document.getElementById('sliderDistance').value;
+        const elev = document.getElementById('sliderElevation').value;
+
+        document.getElementById('labelPayload').innerText = payload + ' t';
+        document.getElementById('labelDistance').innerText = dist + ' km';
+        document.getElementById('labelElevation').innerText = elev + ' m';
+
+        clearTimeout(fuelDebounce);
+        fuelDebounce = setTimeout(calculateFuelLive, 200);
+    }
+
+    async function calculateFuelLive() {
+        const truck = document.getElementById('selectTruckModel').value;
+        const payload = parseFloat(document.getElementById('sliderPayload').value);
+        const dist = parseFloat(document.getElementById('sliderDistance').value);
+        const elev = parseFloat(document.getElementById('sliderElevation').value);
+        const rqi = parseInt(document.getElementById('selectRqi').value);
+
+        try {
+            const res = await fetch('/api/calculate/fuel/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    truck_model: truck,
+                    payload_tons: payload,
+                    haul_distance_km: dist,
+                    elevation_lift_m: elev,
+                    road_quality_index: rqi
+                })
+            });
+            const data = await res.json();
+            if (data.success && data.result) {
+                renderFuelResult(data.result);
+            }
+        } catch(e) {
+            console.error('Fuel calculation error:', e);
+        }
+    }
+
+    function renderFuelResult(r) {
+        document.getElementById('resTruckName').innerText = r.truck_name;
+        document.getElementById('resRating').innerText = 'Rating: ' + r.efficiency_rating;
+        document.getElementById('resRating').className = 'text-xs font-semibold mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800 ' + r.rating_color;
+        document.getElementById('resSfc').innerText = r.sfc;
+        document.getElementById('modelSource').innerText = r.model_source;
+        document.getElementById('resBaseline').innerText = r.sfc_baseline;
+        document.getElementById('resFuelLiters').innerText = r.total_fuel_liters + ' L';
+        document.getElementById('resCostInr').innerHTML = '&#8377; ' + Math.round(r.cost_inr).toLocaleString();
+        document.getElementById('resCo2').innerText = r.co2_kg + ' kg';
+        document.getElementById('resSavingsInr').innerHTML = '&#8377; ' + Math.round(r.potential_savings_inr).toLocaleString();
+        document.getElementById('resSavingsLiters').innerText = r.potential_savings_liters + ' L scenario difference';
+        document.getElementById('resRecommendation').innerText = r.recommendation;
+
+        const deltaEl = document.getElementById('resFuelDelta');
+        deltaEl.innerText = (r.fuel_delta_pct > 0 ? '+' : '') + r.fuel_delta_pct.toFixed(1) + '% vs Baseline';
+        deltaEl.className = 'text-[10px] font-bold mt-1.5 ' + (r.fuel_delta_pct > 0 ? 'text-amber-400' : 'text-emerald-400');
+    }
+
+    function presetOptimalRoad() {
+        document.getElementById('selectRqi').value = '5';
+        calculateFuelLive();
+    }
+</script>
+{% endblock %}

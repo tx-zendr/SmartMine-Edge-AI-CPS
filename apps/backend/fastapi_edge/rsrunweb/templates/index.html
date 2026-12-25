@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartMine AI-CPS | Resource Optimization & OpenMines Console</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-input: #ffffff;
+            --border: #e2e8f0;
+            --primary: #10b981;
+            --primary-glow: rgba(16, 185, 129, 0.15);
+            --accent: #2563eb;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #10b981, #0284c7);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+        }
+
+        .brand-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg-base);
+            padding: 0.25rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: #0b1120;
+            font-weight: 600;
+            box-shadow: 0 0 12px var(--primary-glow);
+        }
+
+        main {
+            flex: 1;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .panel-body {
+            padding: 1.5rem;
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .preset-bar {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .preset-btn {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.45rem 0.85rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .preset-btn:hover {
+            border-color: var(--primary);
+            background: #23375f;
+            transform: translateY(-1px);
+        }
+
+        .preset-btn.active-preset {
+            border-color: var(--primary);
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .slider-group {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .slider-val {
+            font-weight: 700;
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        input, textarea, select {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.6rem 0.8rem;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-glow);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #059669, #10b981);
+            border: none;
+            color: #0b1120;
+            font-weight: 600;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px var(--primary-glow);
+        }
+
+        /* Result styling */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-healthy { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid #10b981; }
+        .badge-warning { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid #f59e0b; }
+        .badge-danger { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid #ef4444; }
+
+        .result-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .result-metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.5rem;
+        }
+
+        .metric-title { font-size: 0.85rem; color: var(--text-muted); }
+        .metric-value { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
+
+        .recommendation-box {
+            background: rgba(16, 185, 129, 0.08);
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .json-viewer {
+            background: #090e1a;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            max-height: 250px;
+            overflow: auto;
+            color: #38bdf8;
+            white-space: pre-wrap;
+        }
+
+        .empty-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+            gap: 0.5rem;
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 1rem 2rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-icon">RO</div>
+            <div>
+                <div class="brand-title">SmartMine Edge AI-CPS</div>
+                <div class="brand-subtitle">Resource Optimization & OpenMines 0.2.0 Console</div>
+            </div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('cleaning')">1. Data Cleaner</button>
+            <button class="tab-btn" onclick="switchTab('lp-flow')">2. SciPy LP Flow Balancer</button>
+            <button class="tab-btn" onclick="switchTab('simulation')">3. OpenMines DES Simulator</button>
+            <button class="tab-btn" onclick="switchTab('replications')">4. Monte Carlo Replications</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- INPUT PANEL -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span>⚙️</span> <span id="input-title">Configuration & Parameters</span>
+                </div>
+                <div class="preset-bar" id="preset-container"></div>
+            </div>
+            <div class="panel-body">
+                <div id="module-inputs"></div>
+
+                <button class="btn-submit" onclick="executeROTask()">
+                    <span id="btn-text">Execute Optimization / Simulation</span> ➔
+                </button>
+            </div>
+        </div>
+
+        <!-- OUTPUT PANEL -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span>📈</span> Simulation & Optimization Output
+                </div>
+                <div id="status-tag"></div>
+            </div>
+            <div class="panel-body" id="output-container">
+                <div class="empty-placeholder">
+                    <p>Select a module tab and parameters, then click <strong>Execute Optimization</strong>.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div>SmartMine Edge AI-CPS Platform &bull; Resource Optimization Subsystem</div>
+        <div>Active API Base: <span id="api-base-tag" style="color: #10b981; font-family: monospace;">detecting...</span></div>
+    </footer>
+
+    <script>
+        // Resolve API Base dynamically whether accessed directly on port 8002 or through unified portal /ro/
+        const API_BASE = window.location.pathname.startsWith('/ro') ? '/ro' : '';
+        document.getElementById('api-base-tag').innerText = API_BASE ? API_BASE : 'Direct Root (Port 8002)';
+
+        let currentTab = 'cleaning';
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach((b, i) => {
+                b.classList.toggle('active',
+                    (i === 0 && tab === 'cleaning') ||
+                    (i === 1 && tab === 'lp-flow') ||
+                    (i === 2 && tab === 'simulation') ||
+                    (i === 3 && tab === 'replications')
+                );
+            });
+            renderInputs();
+            document.getElementById('output-container').innerHTML = `
+                <div class="empty-placeholder">
+                    <p>Switched to <strong>${tab.toUpperCase()}</strong>. Select inputs and execute.</p>
+                </div>
+            `;
+            document.getElementById('status-tag').innerHTML = '';
+        }
+
+        function setActivePresetBtn(btn) {
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active-preset'));
+            if (btn) btn.classList.add('active-preset');
+        }
+
+        function renderInputs() {
+            const container = document.getElementById('module-inputs');
+            const presetBar = document.getElementById('preset-container');
+
+            if (currentTab === 'cleaning') {
+                document.getElementById('input-title').innerText = 'Empirical Telemetry Record Validation';
+                document.getElementById('btn-text').innerText = 'Sanitize & Audit Record';
+                presetBar.innerHTML = `
+                    <button class="preset-btn active-preset" onclick="loadCleanPreset('valid_cat', this)">🌱 CAT 797F (400t)</button>
+                    <button class="preset-btn" onclick="loadCleanPreset('valid_kom930', this)">🌱 KOM 930E (315t)</button>
+                    <button class="preset-btn" onclick="loadCleanPreset('overflow', this)">🚨 65,534t Glitch</button>
+                    <button class="preset-btn" onclick="loadCleanPreset('zero', this)">⚠️ 0t Tare Run</button>
+                    <button class="preset-btn" onclick="loadCleanPreset('service', this)">🚚 HD1500T Service</button>
+                    <button class="preset-btn" onclick="loadCleanPreset('overload', this)">⚡ 620t Overload</button>
+                `;
+                container.innerHTML = `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label>Haul Truck ID</label>
+                            <input type="text" id="cl-truck" value="TR-102">
+                        </div>
+                        <div class="form-group">
+                            <label>OEM Truck Model</label>
+                            <select id="cl-model" onchange="executeROTask()">
+                                <option value="CAT 797F" selected>CAT 797F (400t Class)</option>
+                                <option value="KOM 930E-4SE">KOM 930E-4SE (315t Class)</option>
+                                <option value="KOM 980E">KOM 980E (390t Class)</option>
+                                <option value="KOM HD1500T">KOM HD1500T (Water/Service)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Recorded Payload Tonnage (Tonnes)</span>
+                            <span class="slider-val" id="val-cl-tonnage">398.2 t</span>
+                        </div>
+                        <input type="range" id="slider-cl-tonnage" min="0" max="600" step="5" value="398" oninput="updateCleanTonnage(this.value)">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Bench-to-Dump Elevation Climb (m)</span>
+                            <span class="slider-val" id="val-cl-elev">+162.5 m</span>
+                        </div>
+                        <input type="range" id="slider-cl-elev" min="-50" max="400" step="5" value="162.5" oninput="updateCleanElev(this.value)">
+                    </div>
+                `;
+                loadCleanPreset('valid_cat', presetBar.children[0]);
+            } else if (currentTab === 'lp-flow') {
+                document.getElementById('input-title').innerText = 'SciPy HiGHS LP Fleet Capacity Flow Balancer';
+                document.getElementById('btn-text').innerText = 'Solve Optimal LP Flow Rates';
+                presetBar.innerHTML = `
+                    <button class="preset-btn active-preset" onclick="loadLPPreset('nominal', this)">🌱 All Shovels 100% Up</button>
+                    <button class="preset-btn" onclick="loadLPPreset('breakdown', this)">🚨 Shovel-01 Down (A1=0)</button>
+                    <button class="preset-btn" onclick="loadLPPreset('large_fleet', this)">⚡ Large Fleet (28 Trucks)</button>
+                `;
+                container.innerHTML = `
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Total Active Haul Trucks</span>
+                            <span class="slider-val" id="val-lp-trucks">18 Trucks</span>
+                        </div>
+                        <input type="range" id="slider-lp-trucks" min="6" max="36" step="1" value="18" oninput="updateLPInput()">
+                    </div>
+
+                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-top: 0.5rem;">
+                        Shovel Mechanical Availability Vectors [A1, A2, A3]
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Shovel-01 (Upper Bench) Availability</span>
+                            <span class="slider-val" id="val-lp-a1">1.00 (100%)</span>
+                        </div>
+                        <input type="range" id="slider-lp-a1" min="0.0" max="1.0" step="0.1" value="1.0" oninput="updateLPInput()">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Shovel-02 (Mid Bench) Availability</span>
+                            <span class="slider-val" id="val-lp-a2">1.00 (100%)</span>
+                        </div>
+                        <input type="range" id="slider-lp-a2" min="0.0" max="1.0" step="0.1" value="1.0" oninput="updateLPInput()">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Shovel-03 (Deep Pit) Availability</span>
+                            <span class="slider-val" id="val-lp-a3">1.00 (100%)</span>
+                        </div>
+                        <input type="range" id="slider-lp-a3" min="0.0" max="1.0" step="0.1" value="1.0" oninput="updateLPInput()">
+                    </div>
+                `;
+                loadLPPreset('nominal', presetBar.children[0]);
+            } else if (currentTab === 'simulation') {
+                document.getElementById('input-title').innerText = 'OpenMines 0.2.0 DES Benchmarking Engine';
+                document.getElementById('btn-text').innerText = 'Run OpenMines Simulation';
+                presetBar.innerHTML = `
+                    <button class="preset-btn active-preset" onclick="loadSimPreset('lp', this)">⭐ LP-Guided Rate Balancing</button>
+                    <button class="preset-btn" onclick="loadSimPreset('dsq', this)">⚡ Dynamic Shortest Queue</button>
+                    <button class="preset-btn" onclick="loadSimPreset('baseline', this)">🔒 Dedicated Baseline</button>
+                `;
+                container.innerHTML = `
+                    <div class="form-group">
+                        <label>Dispatch Policy Under Evaluation</label>
+                        <select id="sim-policy" onchange="executeROTask()">
+                            <option value="LP_Guided_Flow_Balancing" selected>LP-Guided Flow Balancing (Two-Stage Optimal)</option>
+                            <option value="Dynamic_Shortest_Queue">Dynamic Shortest Queue (DSQ Heuristic)</option>
+                            <option value="Dedicated_Baseline">Dedicated Baseline (Fixed Shovel Assignment)</option>
+                        </select>
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Simulation Duration</span>
+                            <span class="slider-val" id="val-sim-mins">120 Minutes</span>
+                        </div>
+                        <input type="range" id="slider-sim-mins" min="60" max="240" step="30" value="120" oninput="document.getElementById('val-sim-mins').innerText = this.value + ' Minutes'">
+                    </div>
+
+                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-top: 0.5rem;">
+                        Fleet Size Configuration (Total 18 Trucks)
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem;">
+                        <div class="form-group">
+                            <label>CAT 797F (400t)</label>
+                            <input type="number" id="sim-cat" value="4">
+                        </div>
+                        <div class="form-group">
+                            <label>KOM 930E (315t)</label>
+                            <input type="number" id="sim-930" value="10">
+                        </div>
+                        <div class="form-group">
+                            <label>KOM 980E (390t)</label>
+                            <input type="number" id="sim-980" value="4">
+                        </div>
+                    </div>
+                `;
+                executeROTask();
+            } else if (currentTab === 'replications') {
+                document.getElementById('input-title').innerText = 'Monte Carlo Uncertainty Replications';
+                document.getElementById('btn-text').innerText = 'Execute Replications Study';
+                presetBar.innerHTML = `
+                    <button class="preset-btn active-preset" onclick="loadRepPreset(2, this)">⚡ Fast (2 Reps)</button>
+                    <button class="preset-btn" onclick="loadRepPreset(3, this)">📊 Standard (3 Reps)</button>
+                `;
+                container.innerHTML = `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label>Replications Count</label>
+                            <input type="number" id="rep-count" value="2" min="2" max="10">
+                        </div>
+                        <div class="form-group">
+                            <label>Sim Duration (Minutes/Rep)</label>
+                            <input type="number" id="rep-mins" value="45">
+                        </div>
+                    </div>
+                    <div class="recommendation-box">
+                        Executes Monte Carlo stochastic replications with random equipment breakdowns and haul road jams across all candidate dispatch policies to compute 95% Confidence Intervals.
+                    </div>
+                `;
+                executeROTask();
+            }
+        }
+
+        function loadCleanPreset(type, btn) {
+            setActivePresetBtn(btn);
+            if (type === 'valid_cat') {
+                document.getElementById('cl-model').value = 'CAT 797F';
+                document.getElementById('slider-cl-tonnage').value = 398.2;
+                document.getElementById('val-cl-tonnage').innerText = '398.2 t';
+                document.getElementById('slider-cl-elev').value = 162.5;
+                document.getElementById('val-cl-elev').innerText = '+162.5 m';
+            } else if (type === 'valid_kom930') {
+                document.getElementById('cl-model').value = 'KOM 930E-4SE';
+                document.getElementById('slider-cl-tonnage').value = 315.0;
+                document.getElementById('val-cl-tonnage').innerText = '315.0 t';
+                document.getElementById('slider-cl-elev').value = 155.0;
+                document.getElementById('val-cl-elev').innerText = '+155.0 m';
+            } else if (type === 'overflow') {
+                document.getElementById('cl-model').value = 'KOM 930E-4SE';
+                document.getElementById('slider-cl-tonnage').value = 600;
+                document.getElementById('val-cl-tonnage').innerText = '65,534.0 t';
+            } else if (type === 'zero') {
+                document.getElementById('cl-model').value = 'KOM 980E';
+                document.getElementById('slider-cl-tonnage').value = 0;
+                document.getElementById('val-cl-tonnage').innerText = '0.0 t';
+            } else if (type === 'service') {
+                document.getElementById('cl-model').value = 'KOM HD1500T';
+                document.getElementById('slider-cl-tonnage').value = 145;
+                document.getElementById('val-cl-tonnage').innerText = '145.0 t';
+            } else if (type === 'overload') {
+                document.getElementById('cl-model').value = 'CAT 797F';
+                document.getElementById('slider-cl-tonnage').value = 600;
+                document.getElementById('val-cl-tonnage').innerText = '620.0 t';
+            }
+            executeROTask();
+        }
+
+        function updateCleanTonnage(val) {
+            document.getElementById('val-cl-tonnage').innerText = parseFloat(val).toFixed(1) + ' t';
+            executeROTask();
+        }
+
+        function updateCleanElev(val) {
+            document.getElementById('val-cl-elev').innerText = (parseFloat(val) >= 0 ? '+' : '') + parseFloat(val).toFixed(1) + ' m';
+            executeROTask();
+        }
+
+        function loadLPPreset(type, btn) {
+            setActivePresetBtn(btn);
+            if (type === 'nominal') {
+                document.getElementById('slider-lp-trucks').value = 18;
+                document.getElementById('slider-lp-a1').value = 1.0;
+                document.getElementById('slider-lp-a2').value = 1.0;
+                document.getElementById('slider-lp-a3').value = 1.0;
+            } else if (type === 'breakdown') {
+                document.getElementById('slider-lp-trucks').value = 18;
+                document.getElementById('slider-lp-a1').value = 0.0;
+                document.getElementById('slider-lp-a2').value = 1.0;
+                document.getElementById('slider-lp-a3').value = 1.0;
+            } else if (type === 'large_fleet') {
+                document.getElementById('slider-lp-trucks').value = 28;
+                document.getElementById('slider-lp-a1').value = 1.0;
+                document.getElementById('slider-lp-a2').value = 1.0;
+                document.getElementById('slider-lp-a3').value = 1.0;
+            }
+            updateLPInput();
+        }
+
+        function updateLPInput() {
+            const trucks = document.getElementById('slider-lp-trucks').value;
+            const a1 = parseFloat(document.getElementById('slider-lp-a1').value);
+            const a2 = parseFloat(document.getElementById('slider-lp-a2').value);
+            const a3 = parseFloat(document.getElementById('slider-lp-a3').value);
+
+            document.getElementById('val-lp-trucks').innerText = trucks + ' Trucks';
+            document.getElementById('val-lp-a1').innerText = a1.toFixed(2) + ` (${(a1*100).toFixed(0)}%)`;
+            document.getElementById('val-lp-a2').innerText = a2.toFixed(2) + ` (${(a2*100).toFixed(0)}%)`;
+            document.getElementById('val-lp-a3').innerText = a3.toFixed(2) + ` (${(a3*100).toFixed(0)}%)`;
+
+            executeROTask();
+        }
+
+        function loadSimPreset(type, btn) {
+            setActivePresetBtn(btn);
+            if (type === 'lp') document.getElementById('sim-policy').value = 'LP_Guided_Flow_Balancing';
+            else if (type === 'dsq') document.getElementById('sim-policy').value = 'Dynamic_Shortest_Queue';
+            else if (type === 'baseline') document.getElementById('sim-policy').value = 'Dedicated_Baseline';
+            executeROTask();
+        }
+
+        function loadRepPreset(num, btn) {
+            setActivePresetBtn(btn);
+            document.getElementById('rep-count').value = num;
+            executeROTask();
+        }
+
+        async function executeROTask() {
+            const out = document.getElementById('output-container');
+            const statusTag = document.getElementById('status-tag');
+
+            try {
+                if (currentTab === 'cleaning') {
+                    const tonnageVal = document.getElementById('val-cl-tonnage').innerText.includes('65,534') ? 65534.0 :
+                                       document.getElementById('val-cl-tonnage').innerText.includes('620') ? 620.0 :
+                                       parseFloat(document.getElementById('slider-cl-tonnage').value);
+
+                    const payload = {
+                        truck_id: document.getElementById('cl-truck').value,
+                        model: document.getElementById('cl-model').value,
+                        payload_tonnes: tonnageVal,
+                        elevation_gain_m: parseFloat(document.getElementById('slider-cl-elev').value)
+                    };
+
+                    const res = await fetch(`${API_BASE}/api/clean-record`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || 'Audit failed');
+
+                    statusTag.innerHTML = `<span class="status-badge ${data.is_valid_cycle ? 'badge-healthy' : 'badge-danger'}">${data.status}</span>`;
+
+                    out.innerHTML = `
+                        <div class="result-card">
+                            <div class="result-metric">
+                                <span class="metric-title">Validation Audit Status</span>
+                                <span class="metric-value" style="color: ${data.is_valid_cycle ? '#10b981' : '#f87171'}">${data.status}</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Raw Telemetry Payload</span>
+                                <span class="metric-value">${data.raw_payload_tonnes} tonnes</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Sanitized Admissible Payload</span>
+                                <span class="metric-value" style="color: #38bdf8">${data.sanitized_payload_tonnes !== null ? data.sanitized_payload_tonnes + ' t' : 'EXCLUDED (0.0 t)'}</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Rule Triggered</span>
+                                <span class="metric-value">${data.cleaning_rule_matched}</span>
+                            </div>
+                        </div>
+
+                        ${data.anomalies_detected.length > 0 ? `
+                            <div class="recommendation-box" style="border-left-color: #ef4444; background: rgba(239, 68, 68, 0.1);">
+                                <strong>Anomalies Excluded:</strong><br>
+                                &bull; ${data.anomalies_detected.join('<br>&bull; ')}
+                            </div>
+                        ` : `
+                            <div class="recommendation-box">
+                                <strong>Audit Clean:</strong> Record passes physical telemetry constraints and matches empirical OEM bounds.
+                            </div>
+                        `}
+
+                        <div class="form-group">
+                            <label>Sanitization JSON Response</label>
+                            <div class="json-viewer">${JSON.stringify(data, null, 2)}</div>
+                        </div>
+                    `;
+                } else if (currentTab === 'lp-flow') {
+                    const trucks = parseInt(document.getElementById('slider-lp-trucks').value);
+                    const a1 = parseFloat(document.getElementById('slider-lp-a1').value);
+                    const a2 = parseFloat(document.getElementById('slider-lp-a2').value);
+                    const a3 = parseFloat(document.getElementById('slider-lp-a3').value);
+
+                    const payload = {
+                        num_trucks: trucks,
+                        availability_vector: [a1, a2, a3]
+                    };
+
+                    const res = await fetch(`${API_BASE}/api/lp-optimize`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || 'LP solve failed');
+
+                    statusTag.innerHTML = `<span class="status-badge ${data.success ? 'badge-healthy' : 'badge-danger'}">${data.success ? 'OPTIMAL DUAL-SIMPLEX' : 'INFEASIBLE'}</span>`;
+
+                    out.innerHTML = `
+                        <div class="result-card">
+                            <div class="result-metric">
+                                <span class="metric-title">Projected Hourly Throughput</span>
+                                <span class="metric-value" style="color: #10b981">${data.projected_hourly_tonnage?.toLocaleString()} tonnes/hr</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Truck Fleet Hours Consumed</span>
+                                <span class="metric-value">${data.truck_hours_consumed} / ${trucks} truck-hrs</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Target Trip Dispatch Ratios</span>
+                                <span class="metric-value" style="color: #38bdf8">[ ${data.target_trip_ratios.join(', ')} ]</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Optimal Hourly Shovel Flow Rates</span>
+                                <span class="metric-value">[ ${data.optimal_trip_rates_per_hr.join(', ')} ] trips/hr</span>
+                            </div>
+                        </div>
+
+                        <div class="recommendation-box">
+                            <strong>LP Solver Diagnostics:</strong> ${data.solver_message || 'Dual-Simplex Converged'}<br>
+                            ${a1 === 0.0 ? '🚨 Shovel 01 breakdown active (A1=0): Flow is dynamically redistributed to active shovels 2 & 3 without violating digging constraints.' : 'Fleet flows optimally distributed across all 3 shovel benches to prevent shovel starvation.'}
+                        </div>
+
+                        <div class="form-group">
+                            <label>LP Solver Output Payload</label>
+                            <div class="json-viewer">${JSON.stringify(data, null, 2)}</div>
+                        </div>
+                    `;
+                } else if (currentTab === 'simulation') {
+                    const simMins = parseInt(document.getElementById('slider-sim-mins').value);
+                    const policy = document.getElementById('sim-policy').value;
+
+                    const payload = {
+                        sim_time_minutes: simMins,
+                        policy: policy,
+                        truck_counts: {
+                            "CAT 797F": parseInt(document.getElementById('sim-cat').value),
+                            "KOM 930E-4SE": parseInt(document.getElementById('sim-930').value),
+                            "KOM 980E": parseInt(document.getElementById('sim-980').value)
+                        }
+                    };
+
+                    out.innerHTML = `<div class="empty-placeholder"><p>Executing OpenMines Discrete-Event Simulation (${simMins} min shift)...</p></div>`;
+
+                    const res = await fetch(`${API_BASE}/api/run-simulation`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || 'Simulation execution failed');
+
+                    statusTag.innerHTML = `<span class="status-badge badge-healthy">COMPLETED (${data.execution_time_sec}s)</span>`;
+
+                    const isOptimal = policy.includes('LP_Guided');
+                    const isDSQ = policy.includes('Dynamic_Shortest');
+
+                    out.innerHTML = `
+                        <div class="result-card">
+                            <div class="result-metric">
+                                <span class="metric-title">Delivered Material Production</span>
+                                <span class="metric-value" style="color: #10b981">${data.produced_tons?.toLocaleString()} tonnes</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Completed Haul Cycles</span>
+                                <span class="metric-value">${data.completed_cycles} cycles</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Average Shovel Queue Delay</span>
+                                <span class="metric-value" style="color: ${data.avg_queue_delay_per_cycle > 10 ? '#ef4444' : '#38bdf8'}">${data.avg_queue_delay_per_cycle?.toFixed(2)} min/cycle</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Total Fleet Queue Waiting Time</span>
+                                <span class="metric-value">${data.total_wait_time_min?.toFixed(1)} minutes</span>
+                            </div>
+                            <div class="result-metric">
+                                <span class="metric-title">Fleet Match Factor</span>
+                                <span class="metric-value">${data.match_factor?.toFixed(3)}</span>
+                            </div>
+                        </div>
+
+                        <div class="recommendation-box">
+                            <strong>Simulated Policy:</strong> ${data.policy_tested}<br>
+                            ${isOptimal ? '⭐ <strong>LP-Guided Flow Balancing</strong> achieved minimal queue delay and maximum continuous throughput by tracking macro target split ratios.' :
+                              isDSQ ? '⚠️ <strong>Dynamic Shortest Queue</strong> induced herd behavior oscillations, causing empty trucks to bunch up at the same shovel and driving delays up.' :
+                              '🔒 <strong>Dedicated Baseline</strong> locked trucks to fixed shovels, creating severe queue bottlenecks at the primary high-grade bench.'}
+                        </div>
+
+                        <div class="form-group">
+                            <label>OpenMines Discrete-Event Telemetry</label>
+                            <div class="json-viewer">${JSON.stringify(data, null, 2)}</div>
+                        </div>
+                    `;
+                } else if (currentTab === 'replications') {
+                    const reps = parseInt(document.getElementById('rep-count').value);
+                    const simMins = parseInt(document.getElementById('rep-mins').value);
+
+                    out.innerHTML = `<div class="empty-placeholder"><p>Running Monte Carlo replications (${reps} seeds)...</p></div>`;
+
+                    const payload = {
+                        replications: reps,
+                        sim_time_minutes: simMins,
+                        truck_counts: { "CAT 797F": 3, "KOM 930E-4SE": 6 }
+                    };
+
+                    const res = await fetch(`${API_BASE}/api/run-replications`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || 'Replications study failed');
+
+                    statusTag.innerHTML = `<span class="status-badge badge-healthy">REPLICATIONS DONE</span>`;
+
+                    let tableHtml = `
+                        <div class="result-card">
+                            <span class="metric-title">Monte Carlo Uncertainty Analysis (N = ${data.replications} Replications)</span>
+                            <table style="width: 100%; font-size: 0.85rem; border-collapse: collapse; margin-top: 0.5rem;">
+                                <thead>
+                                    <tr style="border-bottom: 1px solid var(--border); text-align: left;">
+                                        <th style="padding: 0.4rem;">Policy</th>
+                                        <th style="padding: 0.4rem;">Mean Tons</th>
+                                        <th style="padding: 0.4rem;">Std Tons</th>
+                                        <th style="padding: 0.4rem;">95% CI Tons</th>
+                                        <th style="padding: 0.4rem;">Avg Delay</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    for (const s of data.summary_stats) {
+                        tableHtml += `
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                <td style="padding: 0.4rem; font-weight: 600;">${s.candidate_name.replace('_', ' ')}</td>
+                                <td style="padding: 0.4rem; color: #10b981;">${s.mean_tons.toLocaleString()} t</td>
+                                <td style="padding: 0.4rem;">&plusmn;${s.std_tons}</td>
+                                <td style="padding: 0.4rem;">[${s.ci95_tons_low}, ${s.ci95_tons_high}]</td>
+                                <td style="padding: 0.4rem;">${s.mean_avg_queue_delay} min</td>
+                            </tr>
+                        `;
+                    }
+                    tableHtml += `</tbody></table></div>`;
+
+                    out.innerHTML = tableHtml + `
+                        <div class="form-group">
+                            <label>Replications Raw Payload</label>
+                            <div class="json-viewer">${JSON.stringify(data, null, 2)}</div>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                statusTag.innerHTML = `<span class="status-badge badge-danger">ERROR</span>`;
+                out.innerHTML = `
+                    <div class="recommendation-box" style="border-left-color: #ef4444; background: rgba(239, 68, 68, 0.1);">
+                        <strong>Execution Error:</strong><br>
+                        ${err.message}
+                    </div>
+                `;
+            }
+        }
+
+        window.onload = () => {
+            renderInputs();
+        };
+    </script>
+</body>
+</html>

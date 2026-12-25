@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en" class="h-full bg-slate-50 text-slate-900 antialiased">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SmartMine AI-CPS Enterprise{% endblock %} &bull; Autonomous Mining Operations</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/smartmine.css' %}">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            950: '#082f49',
+                        },
+                        corporate: {
+                            blue: '#1e40af',
+                            soft: '#f8fafc',
+                            card: '#ffffff',
+                            border: '#e2e8f0',
+                        }
+                    },
+                    boxShadow: {
+                        'subtle': '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.03)',
+                        'card': '0 4px 6px -1px rgba(15, 23, 42, 0.04), 0 2px 4px -2px rgba(15, 23, 42, 0.04)',
+                        'card-hover': '0 10px 15px -3px rgba(14, 165, 233, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04)',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* Modern light scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .clean-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04);
+            transition: all 0.2s ease-in-out;
+        }
+        .clean-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 6px 16px -4px rgba(14, 165, 233, 0.08);
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full flex flex-col font-sans bg-slate-50 text-slate-800 overflow-x-hidden selection:bg-brand-500 selection:text-white">
+
+    <!-- Top SCADA Telemetry Live Ribbon -->
+    <header class="bg-white/95 border-b border-slate-200 text-[11px] px-4 md:px-6 py-1.5 flex flex-wrap justify-between items-center text-slate-500 gap-2 sticky top-0 z-40 backdrop-blur-md shadow-xs">
+        <div class="flex items-center space-x-3">
+            <span class="inline-flex items-center gap-1.5 text-brand-700 font-bold tracking-wider">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>SCADA TELEMETRY NETWORK ONLINE</span>
+            </span>
+            <span class="hidden sm:inline text-slate-300">|</span>
+            <span class="hidden sm:inline font-mono text-slate-600">Sample Rate: <strong class="text-brand-700">50 kHz DAQ</strong></span>
+            <span class="hidden md:inline text-slate-300">|</span>
+            <span class="hidden md:inline font-mono text-slate-600">Fleet Coverage: <strong class="text-slate-800">100% Physical Telemetry</strong></span>
+        </div>
+        <div class="flex items-center space-x-4 text-slate-500 font-mono text-[11px]">
+            <span class="hidden md:inline">LoRa RSSI: <strong class="text-emerald-600">-84 dBm</strong></span>
+            <span class="hidden sm:inline">Edge Latency: <strong class="text-brand-600">&lt;1.8 ms</strong></span>
+            <span>Target Reliability: <strong class="text-slate-800 font-bold">90% CBM</strong></span>
+            <span class="text-brand-600 font-mono hidden lg:inline">SYS://SMARTMINE-V3</span>
+        </div>
+    </header>
+
+    <div class="flex-1 flex overflow-hidden">
+        <!-- Sidebar Navigation (Desktop) - Clean Soft Bluish Theme -->
+        <aside id="mainSidebar" class="w-72 bg-white border-r border-slate-200 flex flex-col justify-between hidden lg:flex flex-shrink-0 transition-all duration-300 z-30">
+            <div class="p-5 space-y-6 overflow-y-auto">
+                <!-- Branding Header -->
+                <a href="{% url 'home' %}" class="flex items-center space-x-3 group">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-sky-500 flex items-center justify-center shadow-md shadow-brand-500/20 text-white font-black text-lg group-hover:scale-105 transition">
+                        ⛏️
+                    </div>
+                    <div>
+                        <div class="text-base font-extrabold text-slate-900 tracking-tight flex items-center gap-1.5">
+                            <span>SmartMine</span><span class="text-brand-600">CPS</span>
+                            <span class="text-[9px] uppercase px-1.5 py-0.5 bg-brand-50 text-brand-700 border border-brand-200 rounded-md font-mono font-bold tracking-wider">AI Tier-1</span>
+                        </div>
+                        <div class="text-[10px] text-slate-500 font-mono font-medium">CYBER-PHYSICAL SCADA</div>
+                    </div>
+                </a>
+
+                <!-- Navigation Links -->
+                <nav class="space-y-6 text-xs">
+                    <!-- SECTION 1: Core Operations -->
+                    <div class="space-y-1">
+                        <div class="text-[10px] uppercase font-mono font-bold text-slate-400 px-3 pb-1 tracking-wider">
+                            Operations & SCADA
+                        </div>
+                        <a href="{% url 'home' %}" class="flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all {% if request.path == '/' %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                                <span>Mission Control</span>
+                            </div>
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        </a>
+
+                        <a href="{% url 'workorder_list' %}" class="flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all {% if 'work-orders' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                                <span>Maintenance Kanban</span>
+                            </div>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-100 text-slate-700 border border-slate-200">CBM</span>
+                        </a>
+                    </div>
+
+                    <!-- SECTION 2: Module 1 - Predictive Maintenance -->
+                    <div class="space-y-1">
+                        <div class="text-[10px] uppercase font-bold text-slate-400 px-3 pb-1 tracking-wider flex items-center justify-between">
+                            <span>Module 1: Maintenance</span>
+                            <span class="text-[9px] text-brand-600 font-mono">Physical AI</span>
+                        </div>
+                        <a href="{% url 'pm_rock_drill' %}" class="flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all {% if 'rock-drill' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                                <span>Rock Drill Diagnostic</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-500">11-Class</span>
+                        </a>
+
+                        <a href="{% url 'pm_centrifuge' %}" class="flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all {% if 'centrifuge' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                <span>CFG-42 Digital Twin</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-sky-700">Huber $O(1)$</span>
+                        </a>
+
+                        <a href="{% url 'pm_vibration' %}" class="flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all {% if 'vibration' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                                <span>Motor Vibration CBM</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-indigo-600">HI [0, 1]</span>
+                        </a>
+
+                        <a href="{% url 'pm_simulator' %}" class="flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all {% if 'simulator' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
+                                <span>Virtual Sensor Sim</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-500">Live IoT</span>
+                        </a>
+
+                        <a href="{% url 'pm_validation' %}" class="flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all {% if 'validation' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>Validation Center</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-emerald-600">11 Tests</span>
+                        </a>
+                    </div>
+
+                    <!-- SECTION 3: Module 2 - Energy Optimization -->
+                    <div class="space-y-1">
+                        <div class="text-[10px] uppercase font-bold text-slate-400 px-3 pb-1 tracking-wider">
+                            Module 2: Energy & Fleet
+                        </div>
+                        <a href="{% url 'energy_dashboard' %}" class="flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all {% if 'energy' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z"/></svg>
+                                <span>Fleet Fuel & Decarb</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-500">292 Shifts</span>
+                        </a>
+                    </div>
+
+                    <!-- SECTION 4: Module 3 - Resource & Dispatch -->
+                    <div class="space-y-1">
+                        <div class="text-[10px] uppercase font-bold text-slate-400 px-3 pb-1 tracking-wider">
+                            Module 3: Resource & Logistics
+                        </div>
+                        <a href="{% url 'resource_dashboard' %}" class="flex items-center justify-between px-3 py-2 rounded-xl font-medium transition-all {% if 'resource' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                                <span>Open-Pit Dispatch Map</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-500">76 Trucks</span>
+                        </a>
+                    </div>
+
+                    <!-- SECTION 5: System Architecture & Governance -->
+                    <div class="space-y-1">
+                        <div class="text-[10px] uppercase font-bold text-slate-400 px-3 pb-1 tracking-wider">
+                            CPS Architecture & Governance
+                        </div>
+                        <a href="{% url 'cps_architecture' %}" class="flex items-center gap-3 px-3 py-2 rounded-xl font-medium transition-all {% if 'cps' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <svg class="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                            <span>6-Layer CPS Pipeline</span>
+                        </a>
+
+                        <a href="{% url 'reports_explorer' %}" class="flex items-center gap-3 px-3 py-2 rounded-xl font-medium transition-all {% if 'reports' in request.path %}bg-brand-50 text-brand-700 border border-brand-200/80 shadow-xs font-bold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent{% endif %}">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                            <span>Technical Specifications</span>
+                        </a>
+
+                        <a href="{% url 'api_health' %}" target="_blank" class="flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-all border border-transparent">
+                            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                            <span>REST API Telemetry</span>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Sidebar User & Shift Badge -->
+            <div class="p-4 border-t border-slate-200 bg-slate-50/70">
+                <div class="p-3 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-600 to-sky-500 flex items-center justify-center font-bold text-xs text-white shadow-sm">
+                            OP
+                        </div>
+                        <div class="text-xs">
+                            <div class="font-bold text-slate-800 truncate max-w-[120px]">Operations Lead</div>
+                            <div class="text-[10px] text-brand-700 font-mono">Shift A &bull; Production</div>
+                        </div>
+                    </div>
+                    <a href="{% url 'profile' %}" title="Profile & Shift Settings" class="text-slate-400 hover:text-brand-600 p-1.5 rounded-lg hover:bg-slate-100 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Body Wrapper -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+            <!-- Modern Clean Top Navbar -->
+            <nav class="bg-white/95 border-b border-slate-200 px-4 md:px-8 py-3 flex items-center justify-between gap-4 sticky top-0 z-20 backdrop-blur-md shadow-xs">
+                <!-- Left: Mobile Menu Toggle & Global Search -->
+                <div class="flex items-center gap-3 flex-1 max-w-xl">
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+
+                    <!-- Search Input -->
+                    <div class="relative w-full max-w-md hidden sm:block">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </span>
+                        <input type="text" id="globalSearchInput" placeholder="Search physical sensor telemetry, fault codes, or CBM schedules..." class="w-full pl-9 pr-12 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 transition">
+                        <span class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
+                            <kbd class="px-1.5 py-0.5 text-[10px] font-mono text-slate-500 bg-white rounded border border-slate-200 shadow-2xs">⌘K</kbd>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Right: Status Indicators & Quick Actions -->
+                <div class="flex items-center gap-3">
+                    <!-- Continuous AI Agent Status -->
+                    <div class="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-slate-600 font-medium">AI Supervisory:</span>
+                        <span class="text-brand-700 font-mono font-bold">Autonomous Active</span>
+                    </div>
+
+                    <!-- Quick Notifications Drawer Trigger -->
+                    <button onclick="toggleAlertsDrawer()" class="relative p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition" title="View Machine Alerts">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500"></span>
+                    </button>
+
+                    <!-- Quick Action: Fast Work Order -->
+                    <a href="{% url 'workorder_create' %}" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition active:scale-95">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                        <span>New Dispatch</span>
+                    </a>
+
+                    <!-- User Avatar Pill -->
+                    <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
+                        <div class="w-8 h-8 rounded-full bg-brand-100 border border-brand-200 flex items-center justify-center font-bold text-xs text-brand-700">
+                            OP
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Alerts / Notifications Slide-Over Drawer -->
+            <div id="alertsDrawer" class="hidden fixed inset-0 z-50 overflow-hidden bg-slate-900/40 backdrop-blur-xs">
+                <div class="absolute inset-y-0 right-0 max-w-full flex pl-10">
+                    <div class="w-screen max-w-md bg-white border-l border-slate-200 shadow-2xl p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                    <h3 class="font-bold text-slate-900 text-sm">Active Cyber-Physical Alerts</h3>
+                                </div>
+                                <button onclick="toggleAlertsDrawer()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100">&times;</button>
+                            </div>
+
+                            <div class="mt-4 space-y-3 text-xs">
+                                <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+                                    <div class="flex justify-between font-bold text-amber-900">
+                                        <span>Epiroc Rig 03 &bull; Stope 3</span>
+                                        <span class="text-[10px] font-mono text-amber-700">Live</span>
+                                    </div>
+                                    <p class="text-slate-700">Low nitrogen pre-charge detected in inlet accumulator line (pressure chatter &gt; 210 bar).</p>
+                                    <div class="pt-1 flex gap-2">
+                                        <a href="{% url 'pm_rock_drill' %}?preset=rig_03_damper" class="text-brand-700 underline font-semibold">Inspect Diagnosis &rarr;</a>
+                                    </div>
+                                </div>
+
+                                <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1">
+                                    <div class="flex justify-between font-bold text-sky-900">
+                                        <span>CFG-42 Centrifuge &bull; Wash Plant</span>
+                                        <span class="text-[10px] font-mono text-sky-700">Streaming</span>
+                                    </div>
+                                    <p class="text-slate-700">Solid-end bearing temperature slope elevated by +4.2°C above Huber baseline.</p>
+                                    <div class="pt-1 flex gap-2">
+                                        <a href="{% url 'pm_centrifuge' %}" class="text-brand-700 underline font-semibold">Open Digital Twin &rarr;</a>
+                                    </div>
+                                </div>
+
+                                <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-1">
+                                    <div class="flex justify-between font-bold text-blue-900">
+                                        <span>Bench 14 West &bull; Shovel SH001</span>
+                                        <span class="text-[10px] font-mono text-blue-700">Logistics</span>
+                                    </div>
+                                    <p class="text-slate-700">Match Factor deficit (MF = 0.76). Shovel starvation alert; suggest reallocating 2 haulers.</p>
+                                    <div class="pt-1 flex gap-2">
+                                        <a href="{% url 'resource_dashboard' %}" class="text-brand-700 underline font-semibold">Auto-Balance Dispatch &rarr;</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-slate-200 flex gap-2">
+                            <a href="{% url 'workorder_list' %}" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-center rounded-xl font-bold text-xs text-white transition shadow-xs">
+                                View Maintenance Kanban Board &rarr;
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Navigation Drawer -->
+            <div id="mobileDrawer" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs lg:hidden">
+                <div class="w-72 h-full bg-white border-r border-slate-200 p-5 flex flex-col justify-between">
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <div class="font-bold text-slate-900 text-sm">Navigation Menu</div>
+                            <button onclick="toggleMobileSidebar()" class="text-slate-400 hover:text-slate-600">&times;</button>
+                        </div>
+                        <nav class="space-y-2 text-xs">
+                            <a href="{% url 'home' %}" class="block px-3 py-2 rounded-xl bg-brand-50 text-brand-700 font-bold border border-brand-200">Mission Control</a>
+                            <a href="{% url 'pm_rock_drill' %}" class="block px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-100">Rock Drill Classifier</a>
+                            <a href="{% url 'pm_centrifuge' %}" class="block px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-100">CFG-42 Centrifuge</a>
+                            <a href="{% url 'pm_vibration' %}" class="block px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-100">Motor Vibration CBM</a>
+                            <a href="{% url 'energy_dashboard' %}" class="block px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-100">Fleet Fuel Simulator</a>
+                            <a href="{% url 'resource_dashboard' %}" class="block px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-100">Dispatch Map</a>
+                            <a href="{% url 'workorder_list' %}" class="block px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-100">Maintenance Orders</a>
+                            <a href="{% url 'cps_architecture' %}" class="block px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-100">CPS Architecture</a>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page Content -->
+            <main class="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+                {% block content %}{% endblock %}
+            </main>
+
+            <!-- Modern Clean SaaS Footer -->
+            <footer class="border-t border-slate-200 bg-white text-slate-500 text-xs py-5 px-6 mt-auto">
+                <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-left">
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-center md:justify-start gap-2 text-slate-800 font-semibold">
+                            <span>SmartMine AI-CPS Enterprise™ &bull; Autonomous Mining Machinery Operations Platform</span>
+                            <span class="text-brand-500">&bull;</span>
+                            <span class="text-emerald-600">Production SCADA Tier-1</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400">
+                            High-Frequency DAQ Telemetry &bull; LightGBM C++ Edge Inference &bull; Condition-Based Maintenance (ISO 10816-3)
+                        </div>
+                    </div>
+                    <div class="text-[11px] font-mono text-slate-500">
+                        System Health: <strong class="text-emerald-600">All Clusters Operational</strong> &bull; Latency: <strong class="text-brand-600">&lt;1.8ms</strong>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+    <!-- Global Client Script for Drawers & Hotkeys -->
+    <script>
+        function toggleAlertsDrawer() {
+            const drawer = document.getElementById('alertsDrawer');
+            drawer.classList.toggle('hidden');
+        }
+
+        function toggleMobileSidebar() {
+            const drawer = document.getElementById('mobileDrawer');
+            drawer.classList.toggle('hidden');
+        }
+
+        // Hotkey: ⌘K or Ctrl+K to focus search
+        document.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                e.preventDefault();
+                const search = document.getElementById('globalSearchInput');
+                if (search) search.focus();
+            }
+        });
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

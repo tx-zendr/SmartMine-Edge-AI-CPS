@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smartmine-edge-ai-cps"
+version = "0.1.0"
+description = "SmartMine Edge AI-CPS: Predictive maintenance, fleet dispatch simulation, and fuel scenario modeling."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "scipy>=1.10.0",
+    "scikit-learn>=1.7.0,<1.10.0",
+    "lightgbm>=4.0.0",
+    "xgboost>=2.0.0",
+    "simpy>=4.0.0",
+    "shap>=0.42.0",
+    "pyarrow>=12.0.0",
+    "joblib>=1.3.0",
+    "openpyxl>=3.1.0",
+    "matplotlib>=3.7.0",
+    "seaborn>=0.12.0",
+    "pyyaml>=6.0",
+    "Django>=5.0,<7.0",
+    "fastapi>=0.100.0",
+    "uvicorn>=0.22.0",
+    "httpx>=0.27.0",
+    "jinja2>=3.1.0",
+    "python-multipart>=0.0.6",
+    "pytest>=7.4.0",
+    "psutil>=5.9.0",
+]
+
+[project.optional-dependencies]
+bench = ["pyserial>=3.5,<4"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "apps/backend"]
+testpaths = ["tests"]
+markers = [
+    "smoke: Asset-free unit and contract checks requiring no private datasets, OpenMines, or model binaries.",
+    "requires_assets: Validation tests requiring locally provisioned model checkpoints and/or datasets.",
+    "requires_openmines: Tests requiring openmines==0.2.0 in an isolated simulator environment.",
+]

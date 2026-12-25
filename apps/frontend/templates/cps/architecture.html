@@ -1,0 +1,188 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Cyber-Physical System Architecture & 6-Layer Pipeline{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="border-b border-slate-200 pb-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-bold uppercase tracking-wider mb-2 font-mono">
+            <span>⚡ Cyber-Physical Architecture</span>
+            <span>&bull;</span>
+            <span>Industrial IoT & SCADA Integration</span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">SmartMine AI-CPS Enterprise™ Architecture & Pipeline</h1>
+        <p class="text-xs md:text-sm text-slate-600 mt-1 max-w-4xl">
+            End-to-end 6-layer Cyber-Physical System integrating physical mining equipment, IoT edge sensors, LoRa wireless mesh, sub-2ms native edge inference, TreeSHAP explainability, and condition-based maintenance.
+        </p>
+    </div>
+
+    <!-- Enterprise System Profile Banner -->
+    <div class="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div class="space-y-1">
+            <span class="text-[10px] font-mono font-bold text-brand-700 uppercase tracking-wider">Enterprise Machinery Operations</span>
+            <h3 class="text-lg font-bold text-slate-900">SmartMine AI-CPS Enterprise™ Machinery & Resource Optimization Platform</h3>
+            <p class="text-xs text-slate-500">
+                Continuous High-Frequency DAQ &bull; Native LightGBM Edge Pipeline &bull; Operational Standard: <strong class="text-emerald-700">ISO 10816-3 Industrial CBM</strong>
+            </p>
+        </div>
+        <div class="flex items-center gap-4 text-xs font-mono bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div>
+                <div class="text-[10px] text-slate-500">Operations Control:</div>
+                <div class="font-bold text-slate-800">Shift A Fleet Command</div>
+            </div>
+            <div class="border-l border-slate-200 pl-4">
+                <div class="text-[10px] text-slate-500">Engineering Lead:</div>
+                <div class="font-bold text-brand-700">Systems Reliability Architecture</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- The 6-Layer Architecture Pipeline Diagram -->
+    <div class="p-6 md:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-100 pb-4">
+            <div>
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2.5">
+                    <span>The 6-Layer Edge AI-CPS Stack</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Standard Flow</span>
+                </h2>
+                <p class="text-xs text-slate-500">Physical equipment through IoT sensing, LoRa long-range telemetry, local gateway buffering, and cloud intelligence</p>
+            </div>
+            <span class="text-xs font-mono text-slate-500">50 kHz DAQ &bull; 54 Frozen Features</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+            <!-- Layer 1 -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-sky-50 text-sky-700 border border-sky-200">LAYER 1</span>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-900">Physical Layer</h3>
+                    <p class="text-[11px] text-slate-600 mt-1">Mining Machinery: LHDs (Load Haul Dumpers), Rock Drills, Centrifuges, Haul Trucks, Shovels, and Conveyors.</p>
+                </div>
+                <div class="text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-200">Harsh Mine Stopes</div>
+            </div>
+
+            <!-- Layer 2 -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">LAYER 2</span>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-900">Sensing Layer</h3>
+                    <p class="text-[11px] text-slate-600 mt-1">Industrial Sensors: 50 kHz Piezoelectric Pressure (<code class="text-sky-700 font-semibold font-mono">pin</code>, <code class="text-indigo-700 font-semibold font-mono">pdmp</code>, <code class="text-emerald-700 font-semibold font-mono">po</code>), Tri-axial Vibration, RTD Temp, and Fuel Flow.</p>
+                </div>
+                <div class="text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-200">50,000 Samples/sec</div>
+            </div>
+
+            <!-- Layer 3 -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">LAYER 3</span>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-900">Comm Layer</h3>
+                    <p class="text-[11px] text-slate-600 mt-1">LoRa Wireless Nodes: Long-range, low-power telemetry designed for deep underground stopes & remote open pits (-84 dBm RSSI).</p>
+                </div>
+                <div class="text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-200">LoRaWAN Protocol</div>
+            </div>
+
+            <!-- Layer 4 -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">LAYER 4</span>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-900">Edge Gateway</h3>
+                    <p class="text-[11px] text-slate-600 mt-1">Embedded Edge Gateway: Local buffer during network blackouts, noise filtration, and feature extraction (54 frozen descriptors).</p>
+                </div>
+                <div class="text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-200">Resilient Buffering</div>
+            </div>
+
+            <!-- Layer 5 -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">LAYER 5</span>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-900">AI + XAI + Agent</h3>
+                    <p class="text-[11px] text-slate-600 mt-1">Intelligence Layer: Native LightGBM C++ (<code class="text-brand-700 font-semibold font-mono">&lt;1.8ms</code>), Huber Streaming, TreeSHAP explainability, and Human-in-the-Loop Agent.</p>
+                </div>
+                <div class="text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-200">Pooled OOF macro F1: 0.8602</div>
+            </div>
+
+            <!-- Layer 6 -->
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200">LAYER 6</span>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-slate-900">Application Layer</h3>
+                    <p class="text-[11px] text-slate-600 mt-1">SaaS Operations Dashboard: Real-time machinery SCADA, automated Kanban field work-order dispatch, and fuel simulation.</p>
+                </div>
+                <div class="text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-200">Human-in-the-Loop</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5-Tier Predictive Maintenance Interpretation Framework Table -->
+    <div class="p-6 md:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+        <div>
+            <h2 class="text-base font-bold text-slate-900">5-Tier Predictive Maintenance Action Framework</h2>
+            <p class="text-xs text-slate-500">Maps machine learning classifications, confidence margins, and TreeSHAP attributions directly into structured field maintenance directives</p>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table class="w-full text-xs text-left">
+                <thead class="text-[11px] text-slate-500 uppercase bg-slate-50 border-b border-slate-200 font-mono">
+                    <tr>
+                        <th class="py-3 px-4">Alert Level</th>
+                        <th class="py-3 px-4">Target Operating State</th>
+                        <th class="py-3 px-4">Decision Threshold</th>
+                        <th class="py-3 px-4">Subsystem Affected</th>
+                        <th class="py-3 px-4">Mandated Action Directive</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Normal</span></td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-900">Class 0: NF_NoFault</td>
+                        <td class="py-2.5 px-4 font-mono text-[11px]">P(NF) &ge; 0.60, &Delta;P &ge; 0.15</td>
+                        <td class="py-2.5 px-4">Percussion Circuit</td>
+                        <td class="py-2.5 px-4 text-slate-600">Nominal percussion strike pulse confirmed. Continue routine shift inspection interval.</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Advisory</span></td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-900">Class 1: T, Class 5: S</td>
+                        <td class="py-2.5 px-4 font-mono text-[11px]">Rod geometry shift</td>
+                        <td class="py-2.5 px-4">Drill String Chuck</td>
+                        <td class="py-2.5 px-4 text-slate-600">Rod configuration or bit engagement change; log variation in fleet shift drill log.</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Warning</span></td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-900">Class 2: A, Class 3: B</td>
+                        <td class="py-2.5 px-4 font-mono text-[11px]">Seal bypass state</td>
+                        <td class="py-2.5 px-4">Damper Seals</td>
+                        <td class="py-2.5 px-4 text-slate-600">Damper seal leakage indication; schedule visual seal & cushion check at next shift change.</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">Critical</span></td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-900">Class 10: C, Class 4: R</td>
+                        <td class="py-2.5 px-4 font-mono text-[11px]">Accumulator charge loss</td>
+                        <td class="py-2.5 px-4">Nitrogen Accumulator</td>
+                        <td class="py-2.5 px-4 text-rose-700 font-semibold">High-pressure fluid chatter detected; prioritize nitrogen pre-charge overhaul (110 bar spec).</td>
+                    </tr>
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">Inspection Req.</span></td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-900">Ambiguous Class</td>
+                        <td class="py-2.5 px-4 font-mono text-[11px]">Conf &lt; 0.60 or &Delta;P &lt; 0.15</td>
+                        <td class="py-2.5 px-4">Acoustic Edge Ring</td>
+                        <td class="py-2.5 px-4 text-slate-600">Decision margin below safety ceiling; flag cycle for secondary telemetry review by technician.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

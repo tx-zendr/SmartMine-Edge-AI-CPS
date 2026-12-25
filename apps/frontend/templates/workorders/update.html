@@ -1,0 +1,65 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Update Work Order {{ workorder.order_id }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+    <div class="border-b border-slate-800 pb-4 flex items-center justify-between">
+        <div>
+            <h1 class="text-xl font-bold text-white">Update Work Order {{ workorder.order_id }}</h1>
+            <p class="text-xs text-slate-400 mt-1">Modify technician assignment, resolution notes, and status.</p>
+        </div>
+        <a href="{% url 'workorder_detail' workorder.pk %}" class="text-xs text-slate-400 hover:text-white">&larr; Back to Order</a>
+    </div>
+
+    <form method="post" class="p-6 rounded-xl bg-slate-900/90 border border-slate-800 space-y-4 text-xs">
+        {% csrf_token %}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="md:col-span-2">
+                <label class="block text-slate-400 mb-1 font-semibold">Work Order Title *</label>
+                {{ form.title }}
+                {{ form.title.errors }}
+            </div>
+
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Target Asset ID *</label>
+                {{ form.asset_id }}
+                {{ form.asset_id.errors }}
+            </div>
+
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Priority</label>
+                {{ form.priority }}
+            </div>
+
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Status *</label>
+                {{ form.status }}
+            </div>
+
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Assigned Technician</label>
+                {{ form.assigned_to }}
+            </div>
+
+            <div class="md:col-span-2">
+                <label class="block text-slate-400 mb-1 font-semibold">Action Plan</label>
+                {{ form.action_plan }}
+            </div>
+
+            <div class="md:col-span-2">
+                <label class="block text-slate-400 mb-1 font-semibold">Field Technician Resolution Notes</label>
+                {{ form.resolution_notes }}
+            </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-800 flex justify-end space-x-3">
+            <a href="{% url 'workorder_detail' workorder.pk %}" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-lg transition">Cancel</a>
+            <button type="submit" class="px-5 py-2 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg transition shadow-md shadow-amber-600/20">
+                Save Changes
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

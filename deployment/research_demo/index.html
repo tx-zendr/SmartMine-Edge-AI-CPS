@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SmartMine · Research replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101c23;color:#ecf3f4;font:15px/1.5 system-ui,sans-serif}main{max-width:1190px;margin:auto;padding:28px 4%}header,.row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid #37505b;padding-bottom:18px}strong{font-size:20px}b,.tag{color:#72dfca}.tag,small,label,summary{font:600 12px/1.6 system-ui;letter-spacing:1px;text-transform:uppercase}.tag{border:1px solid #427c76;padding:5px 11px;border-radius:5px}h1{font-size:clamp(26px,4vw,40px);margin:25px 0 3px;letter-spacing:-1px}p{margin:5px 0;color:#afc4cd}form{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:24px 0 12px}label{color:#aec3ca;flex:auto}select,button{display:block;padding:10px 8px;font:500 14px system-ui;color:white;background:#1c303b;border:1px solid #44606c;border-radius:6px;width:100%;margin-top:6px;min-height:43px}button{background:#78e2ca;color:#102730;cursor:pointer;font-weight:700;width:auto;padding:10px 19px}button:disabled{opacity:.5}article{border:1px solid #314853;background:#192b35;border-radius:12px;padding:20px;min-width:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0 16px}h2{font-size:18px;margin:0}h3{font-size:26px;letter-spacing:-.5px;margin:12px 0 5px}small{color:#92adba}.warn{color:#ffc67c}#status{min-height:28px;padding:4px 0}#plots{display:grid;gap:20px;grid-template-columns:repeat(3,1fr);margin:18px 0 9px}svg{width:100%;display:block;margin:12px 0}summary{cursor:pointer;margin:12px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:6px;border-bottom:1px solid #38515d}footer{margin-top:18px;color:#afc4cd;font-size:13px}@media(max-width:750px){.grid,#plots{grid-template-columns:1fr}main{padding:18px 4%}article{padding:14px}}
+</style><main><header><strong><b>◆</b> SmartMine AI <small> / Edge-CPS</small></strong><span class="tag">Isolated demo · Replay only</span></header>
+<h1>Equipment & fuel replay</h1><p>Five research models on recorded data. No live sensors, machine controls or production writes.</p>
+<form id="controls">
+<label>Motor sample<select name="sample"><option value="1">PHM23 · 001</option><option value="16">PHM23 · 016</option></select></label>
+<label>Truck<select name="truck"><option>RTH136</option><option>MT96L</option><option>SKT105E</option></select></label>
+<label>Road class<select name="road"><option>1</option><option>3</option></select></label>
+<label>Lift<select name="lift"><option value="110">110 m</option><option value="95">95 m</option></select></label>
+<label>Shift<select name="night"><option value="0">Day</option><option value="1">Night</option></select></label>
+<label>Safeguard test<select name="fault"><option value="none">Standard replay</option><option value="gap">Missing minute</option><option value="axes">Swapped axes</option><option value="rate">Wrong sample rate</option><option value="missing">Model outage</option></select></label>
+<button>Run replay</button></form><div id="status" role="status"></div>
+<section id="results" hidden><div class="grid"><article><small>01 / Gearbox · 20,480 Hz</small><h3 id="motor"></h3><p id="margin"></p><p>Unlabeled recording. A negative screen cannot confirm healthy operation.</p></article>
+<article><small>02 / Planned fuel intensity</small><h3><span id="fuel"></span> <small>L/(t·km)</small></h3><p id="route"></p><p>Planning estimate only. Unfamiliar fleets remain unvalidated.</p></article></div>
+<article><div class="row"><h2>03 / CFG42 sensor estimates</h2><span><b>━ Observed</b> &nbsp; <span class="warn">┄ Estimated</span></span></div>
+<p>4 September 2023 · 17:07–18:06 · One-minute samples</p><div id="plots"></div><p id="held"></p>
+<details><summary>Inspect replay readings</summary><div style="overflow:auto;max-height:280px"><table><thead><tr><th>Time</th><th>Vibration</th><th>Solid end</th><th>Liquid end</th></tr></thead><tbody id="readings"></tbody></table></div></details></article></section>
+<footer>Research use only · Charts use independent scales in recorded sensor units. Estimates do not establish incident status or authorize maintenance decisions.</footer></main>
+<script>
+const el=id=>document.getElementById(id), form=el('controls'), result=el('results'), state=el('status')
+let revision=0
+form.onchange=()=>{revision++;result.hidden=true;state.textContent='Inputs changed. Run the replay to refresh results.'}
+function plot(points,i){
+ const values=points.flatMap(p=>[p.observed[i],p.predicted[i]]).filter(v=>v!==null)
+ const lo=Math.min(...values),hi=Math.max(...values)
+ function path(key){let last=-2;return points.map(p=>{
+ const k=(Date.parse(p.time+'Z')-Date.parse(points[0].time+'Z'))/60000,v=p[key][i]
+ if(v===null)return ''
+ const cmd=last+1===k?'L':'M';last=k
+ return cmd+(k*300/59).toFixed(2)+' '+(93-86*(v-lo)/(hi-lo||1)).toFixed(2)
+ }).join(' ')}
+ return '<div><strong style="font-size:15px">'+['Vibration','Solid-end temperature','Liquid-end temperature'][i]+'</strong><svg viewBox="0 0 300 100" fill="none" stroke-width="2"><path d="M0 7H300M0 50H300M0 93H300" stroke="#324b58"/><path stroke="#72dfca" d="'+path('observed')+'"/><path stroke="#ffc67c" stroke-dasharray="5 3" d="'+path('predicted')+'"/></svg><p>Range '+lo.toFixed(3)+' – '+hi.toFixed(3)+'</p></div>'
+}
+async function run(e){
+ if(e)e.preventDefault()
+ const id=++revision,params=new URLSearchParams(new FormData(form)),button=form.querySelector('button')
+ button.disabled=true;result.hidden=true;state.className='';state.textContent='Replaying recorded inputs…'
+ try{
+ const req=await fetch('/replay?'+params),r=await req.json()
+ if(id!==revision)return
+ if(!req.ok)throw Error(r.error)
+ el('motor').textContent=r.motor.screen_positive?'Positive screen':'Negative screen'
+ el('motor').className=r.motor.screen_positive?'warn':''
+ el('margin').textContent='Decision margin '+r.motor.margin.toFixed(4)+' · Not a probability'
+ el('fuel').textContent=r.fuel.toFixed(6)
+ el('route').textContent=params.get('truck')+' · Road '+params.get('road')+' · '+params.get('lift')+' m lift · '+(params.get('night')==='1'?'Night':'Day')
+ el('plots').innerHTML=[0,1,2].map(i=>plot(r.series,i)).join('')
+ el('held').textContent='Estimates withheld while history builds at '+r.series.filter(p=>p.predicted[0]===null).map(p=>p.time.slice(11,16)).join(' and ')+'.'
+ el('readings').innerHTML=r.series.map(p=>'<tr><td>'+p.time.slice(11,16)+'</td>'+p.observed.map((v,i)=>'<td>'+v.toFixed(3)+' / '+(p.predicted[i]===null?'held':p.predicted[i].toFixed(3))+'</td>').join('')+'</tr>').join('')
+ state.textContent='Replay complete · '+r.series.length+' readings · '+r.ms+' ms on host'
+ result.hidden=false
+ }catch(err){if(id===revision){state.className='warn';state.textContent='Replay unavailable · '+err.message}}
+ finally{button.disabled=false}
+}
+form.onsubmit=run;run()
+</script></html>

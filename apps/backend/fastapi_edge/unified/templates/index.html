@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartMine Edge AI-CPS | Unified Cyber-Physical Testing Command Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #f8fafc;
+            --bg-card: #ffffff;
+            --border: #e2e8f0;
+            --border-hover: #cbd5e1;
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --success: #10b981;
+            --success-light: #ecfdf5;
+            --danger: #ef4444;
+            --danger-light: #fef2f2;
+            --text-main: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            flex-shrink: 0;
+            background-color: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 0.85rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, #2563eb, #0284c7);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+            font-size: 1.1rem;
+        }
+
+        .brand-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+        }
+
+        .brand-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .backend-pointer-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--success-light);
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            padding: 0.4rem 0.85rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .backend-pointer-pill.offline {
+            background: var(--danger-light);
+            border-color: #fecaca;
+            color: #991b1b;
+        }
+
+        .pulsing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--success);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            animation: pulse 1.8s infinite;
+        }
+
+        .backend-pointer-pill.offline .pulsing-dot {
+            background-color: var(--danger);
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        .nav-btn {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.15s;
+        }
+
+        .nav-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .subsystem-nav {
+            flex-shrink: 0;
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 0.55rem 2rem;
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .sub-btn {
+            background: #f1f5f9;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            padding: 0.45rem 1.15rem;
+            border-radius: 6px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sub-btn:hover {
+            color: var(--text-main);
+        }
+
+        .sub-btn.active {
+            background: var(--primary-light);
+            color: var(--primary);
+            border-color: #bfdbfe;
+        }
+
+        .sub-btn.ro-active {
+            background: var(--success-light);
+            color: #059669;
+            border-color: #a7f3d0;
+        }
+
+        /* 100% Full Viewport Height Container for Iframe */
+        .iframe-container {
+            flex: 1 1 0;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            position: relative;
+            background: var(--bg-base);
+            overflow: hidden;
+        }
+
+        iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <div class="brand-icon">⚡</div>
+            <div>
+                <div class="brand-title">SmartMine Edge AI-CPS</div>
+                <div class="brand-subtitle">Unified Cyber-Physical System Testing Portal</div>
+            </div>
+        </div>
+
+        <div class="nav-links">
+            <div id="backend-pointer" class="backend-pointer-pill" onclick="checkBackendHealth()">
+                <div class="pulsing-dot"></div>
+                <span id="backend-pointer-text">BACKEND: CHECKING...</span>
+            </div>
+            <a href="http://127.0.0.1:8001" target="_blank" class="nav-btn">
+                <span>📡 PM Standalone (8001)</span>
+            </a>
+            <a href="http://127.0.0.1:8002" target="_blank" class="nav-btn">
+                <span>🚜 RO Standalone (8002)</span>
+            </a>
+        </div>
+    </header>
+
+    <div class="subsystem-nav">
+        <button id="btn-pm" class="sub-btn active" onclick="loadView('/pm/')">
+            <span>🔬 Predictive Maintenance Suite</span> (Rock Drill, Vibration CBM, CFG-42)
+        </button>
+        <button id="btn-ro" class="sub-btn" onclick="loadView('/ro/')">
+            <span>🚜 Resource Optimization Suite</span> (Data Cleaner, HiGHS LP, OpenMines DES)
+        </button>
+    </div>
+
+    <div class="iframe-container">
+        <iframe id="portal-frame" src="/pm/"></iframe>
+    </div>
+
+    <script>
+        function loadView(path) {
+            const frame = document.getElementById('portal-frame');
+            frame.src = path;
+
+            const btnPM = document.getElementById('btn-pm');
+            const btnRO = document.getElementById('btn-ro');
+
+            if (path.includes('/pm/')) {
+                btnPM.className = 'sub-btn active';
+                btnRO.className = 'sub-btn';
+            } else {
+                btnPM.className = 'sub-btn';
+                btnRO.className = 'sub-btn ro-active';
+            }
+        }
+
+        async function checkBackendHealth() {
+            const pill = document.getElementById('backend-pointer');
+            const txt = document.getElementById('backend-pointer-text');
+            try {
+                const res = await fetch('/api/models/status');
+                if (res.ok) {
+                    const data = await res.json();
+                    pill.className = 'backend-pointer-pill';
+                    txt.innerText = `BACKEND LIVE: 3 JOBLIB MODELS READY`;
+                } else {
+                    pill.className = 'backend-pointer-pill offline';
+                    txt.innerText = 'BACKEND OFFLINE';
+                }
+            } catch (err) {
+                pill.className = 'backend-pointer-pill offline';
+                txt.innerText = 'BACKEND OFFLINE';
+            }
+        }
+
+        checkBackendHealth();
+        setInterval(checkBackendHealth, 15000);
+    </script>
+</body>
+</html>

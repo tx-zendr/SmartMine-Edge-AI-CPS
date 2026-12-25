@@ -1,0 +1,66 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Register Operator Account | SmartMine CPS{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto my-8 p-8 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl space-y-6">
+    <div class="text-center space-y-2">
+        <h1 class="text-xl font-bold text-white tracking-tight">Register Operator Account</h1>
+        <p class="text-xs text-slate-400">Join the TEXMiN Edge AI-CPS maintenance & dispatch team</p>
+    </div>
+
+    <form method="post" class="space-y-4 text-xs">
+        {% csrf_token %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Username *</label>
+                {{ form.username }}
+                {{ form.username.errors }}
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Email *</label>
+                {{ form.email }}
+                {{ form.email.errors }}
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">First Name</label>
+                {{ form.first_name }}
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Last Name</label>
+                {{ form.last_name }}
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Password *</label>
+                {{ form.password }}
+                {{ form.password.errors }}
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Confirm Password *</label>
+                {{ form.password_confirm }}
+                {{ form.password_confirm.errors }}
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Operational Role</label>
+                {{ form.role }}
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1 font-semibold">Employee / Badge ID</label>
+                {{ form.badge_number }}
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-slate-400 mb-1 font-semibold">Assigned Mine Site</label>
+                {{ form.mine_site }}
+            </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg transition shadow-md shadow-sky-600/20 text-xs mt-2">
+            Complete Registration
+        </button>
+    </form>
+
+    <div class="pt-4 border-t border-slate-800 text-center text-xs text-slate-400">
+        Already have an account? <a href="{% url 'login' %}" class="text-sky-400 hover:underline font-semibold">Sign in here</a>
+    </div>
+</div>
+{% endblock %}

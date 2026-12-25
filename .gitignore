@@ -1,0 +1,59 @@
+# Byte-compiled / optimized / C extensions
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Packaging / build outputs
+build/
+dist/
+*.egg-info/
+.eggs/
+.installed.cfg
+*.egg
+
+# Virtual environments and local env files
+.env
+.env.*
+!.env.example
+.venv/
+.venv*/
+venv/
+env/
+ENV/
+
+# Caches and temporary files
+.pytest_cache/
+.ipynb_checkpoints/
+~$*.docx
+~$*.xlsx
+*.tmp
+*.temp
+.provision_tmp_*
+*.log
+
+# Local databases and runtime directories
+*.sqlite
+*.sqlite3
+*.db
+staticfiles/
+media/
+bench.jsonl
+deployment/research_demo/SmartMine-demo.html
+
+# Private/large datasets, model weights, simulation outputs, and isolated demo bundle
+data/
+models/
+ml_staging/
+results/
+logs/
+outputs/
+catboost_info/
+.local_workspace/
+*.joblib
+*.parquet
+*.zip
+*.xlsx
+*.onnx
+*.pt
+*.pth

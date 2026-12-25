@@ -1,0 +1,52 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Technical Specifications &amp; Data/Model Contracts — SmartMine Edge AI-CPS{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-slate-800/80">
+        <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 text-teal-400 border border-teal-500/20 text-xs font-semibold tracking-wide mb-2">
+                <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+                <span>Technical Specifications &bull; Data &amp; Model Contracts</span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">Technical Specifications &amp; Dataset Contracts</h1>
+            <p class="text-sm text-slate-400 mt-1.5 max-w-3xl leading-relaxed">
+                Public model input/output schemas, acquisition rate constraints, and evidence scope boundaries. Private fellowship documents and raw industrial datasets are stored outside the public repository.
+            </p>
+        </div>
+    </div>
+
+    <div class="p-6 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 shadow-xl shadow-black/40 space-y-5">
+        <div>
+            <h2 class="text-base font-bold text-slate-100">Monitored Subsystem Contracts</h2>
+            <p class="text-xs text-slate-400 mt-0.5">All subsystems require locally provisioned checkpoints and/or recordings; missing assets fail closed as UNAVAILABLE.</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead class="text-[11px] text-slate-400 uppercase bg-slate-950/80 border-b border-slate-800">
+                    <tr>
+                        <th class="py-3 px-4">Module / Dataset</th>
+                        <th class="py-3 px-4">Target Asset</th>
+                        <th class="py-3 px-4">Archive Scope</th>
+                        <th class="py-3 px-4">Contract &amp; Interface</th>
+                        <th class="py-3 px-4">Evidence Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60 text-slate-300">
+                    {% for item in module_contracts %}
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="py-3 px-4 font-bold text-sky-400">{{ item.name }}</td>
+                        <td class="py-3 px-4">{{ item.target }}</td>
+                        <td class="py-3 px-4 font-mono">{{ item.records }}</td>
+                        <td class="py-3 px-4">{{ item.contract }}</td>
+                        <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-bold">{{ item.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

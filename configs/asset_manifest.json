@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "description": "Public manifest describing external datasets, trained model checkpoints, and the pinned isolated demo bundle excluded from Git.",
+  "runtime_compatibility": {
+    "python": "3.15.0",
+    "scikit_learn_runtime": "1.9.1",
+    "scikit_learn_legacy_benchmark_pickle": "1.7.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "catboost_note": "catboost==1.2.10 requires dedicated environment matching scikit-learn==1.7.1"
+  },
+  "datasets": [
+    {
+      "id": "PHM22-ROCK-DRILL",
+      "expected_paths": [
+        "data/raw/pm/phm_rock_drill/",
+        "data/processed/pm/phm_rock_drill/phm_rock_drill_features.parquet"
+      ],
+      "dimensions": {"dev_rows": 34045, "cols": 60, "features": 54, "sampling_hz": 50000},
+      "processed_sha256": "0bffbc819132",
+      "license": "PHM 2022 Data Challenge terms (competition organizer terms not bundled)",
+      "acquisition": "PHM Society 2022 Data Challenge archive; extract locally before running training/validation"
+    },
+    {
+      "id": "CFG42-CENTRIFUGE",
+      "expected_paths": [
+        "data/raw/pm/cfg42/CFG_42_EDS_Data_clean.csv",
+        "data/processed/pm/cfg42/cfg42_engineered_features.parquet"
+      ],
+      "dimensions": {"rows": 525600, "cols": 39, "sampling_interval_sec": 60},
+      "raw_sha256": "9ffb6d9c67e8771ba0226e8955e1f9d4e0669d0e3306c020d599d8c879c82ce0",
+      "processed_sha256": "e784b367e020f2e7988768a9720442aedca69d954ee0df8d6d1f2636b02d2616",
+      "license": "CC BY 4.0 (DOI 10.5281/zenodo.17885723)",
+      "acquisition": "Download from Zenodo record 17885723"
+    },
+    {
+      "id": "PHM23-VIBRATION",
+      "expected_paths": [
+        "data/raw/pm/phm_2023/",
+        "data/processed/pm/phm_vibration_2023/phm_vibration_features.parquet"
+      ],
+      "dimensions": {"dev_rows": 2016, "test_rows": 800, "features": 73, "sampling_hz": 20480},
+      "processed_sha256": "c1166aae32c9",
+      "license": "PHM Society 2023 Data Challenge terms (competition organizer terms not bundled)",
+      "acquisition": "PHM Society 2023 North America Data Challenge archive"
+    },
+    {
+      "id": "HAULAGE-DISPATCH-RO",
+      "expected_paths": [
+        "data/raw/ro/Dataset Before.xlsx",
+        "data/raw/ro/Dataset After.xlsx",
+        "data/processed/ro/haulage_before_cleaned.parquet",
+        "data/processed/ro/haulage_after_cleaned.parquet"
+      ],
+      "dimensions": {"before_raw": 52175, "before_clean": 50016, "after_raw": 29898, "after_clean": 28864},
+      "before_raw_sha256": "c98ea7a493435ee9376d12fdc6a3d1b19876bfa2cc607257738465469c70a516",
+      "after_raw_sha256": "2e00f897ba719f3ea6b10ae60fecb2220b8a5cde0fb80848d3e29ff95c9ba69d",
+      "license": "Access-controlled; contains operator identifiers (withheld from public distribution)",
+      "acquisition": "Authorized local private storage only; do not redistribute raw logs"
+    },
+    {
+      "id": "ENERGY-COAL-FUEL",
+      "expected_paths": [
+        "data/raw/energy/open_pit_coal_mine_autonomous_fuel_292_shifts.xlsx",
+        "data/processed/energy/fuel_consumption_292_shifts_cleaned.parquet"
+      ],
+      "dimensions": {"rows": 292, "cols": 15, "mileage_nulls": 160, "actual_fuel_nulls": 143},
+      "raw_sha256": "77aeca9e716de6338a00f3f71d9d38494edd3b8fc7094ce396802a7afc894309",
+      "processed_sha256": "b89704508c81803c22916dc3d7aea0dc90bde1280306b72182ea4dd89eab20d7",
+      "license": "Source workbook license unverified; retain privately",
+      "acquisition": "Private study archive"
+    }
+  ],
+  "isolated_demo_bundle": {
+    "expected_path": "ml_staging/isolated_demo/",
+    "env_override": "SMARTMINE_ISOLATED_DEMO_DIR",
+    "manifest_sha256": "ddf86b64ff6310fc657d6cf5a3d561aaadc48ff0d7ef328eeaae9db9847c4d99",
+    "models_count": 5,
+    "provisioning": "Copy verified local bundle into ml_staging/isolated_demo/ or run deployment/research_demo/prepare.py with SMARTMINE_PRIVATE_ASSETS_DIR and SMARTMINE_DATASETS_DIR."
+  }
+}

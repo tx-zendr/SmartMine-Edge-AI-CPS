@@ -1,0 +1,51 @@
+name: Asset-Free CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12"]
+    runs-on: ${{ matrix.os }}
+    env:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: "ci-ephemeral-random-secret-key-for-asset-free-checks"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies and editable package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Verify environment, syntax, and pip consistency
+        run: python scripts/verify_environment.py --mode smoke
+
+      - name: Run asset-free pytest smoke suite
+        run: python -m pytest -m smoke -v
+
+      - name: Run Django checks, migration dry-run, and asset-free backend tests
+        working-directory: apps/backend
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          python manage.py test apps.workorders apps.accounts apps.core apps.resource_opt apps.pm.tests.PMServiceAndViewsTestCase.test_missing_datasets_fail_closed_in_streamer_and_fleet_api apps.pm.tests.PMServiceAndViewsTestCase.test_rock_drill_view_missing_model_operator_error apps.energy.tests.EnergyModuleTestCase.test_missing_or_broken_model_is_unavailable --noinput

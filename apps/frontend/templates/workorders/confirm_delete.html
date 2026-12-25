@@ -1,0 +1,26 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Confirm Delete {{ workorder.order_id }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto p-6 rounded-xl bg-slate-900 border border-rose-900/50 space-y-4 text-xs">
+    <div class="w-12 h-12 rounded-full bg-rose-950 text-rose-400 flex items-center justify-center font-bold text-xl mx-auto">
+        ⚠️
+    </div>
+    <div class="text-center space-y-1">
+        <h2 class="text-base font-bold text-white">Delete Work Order?</h2>
+        <p class="text-slate-400">
+            Are you sure you want to delete <strong class="text-slate-200">{{ workorder.order_id }}: {{ workorder.title }}</strong>?
+            This action cannot be undone.
+        </p>
+    </div>
+
+    <form method="post" class="pt-4 flex justify-center space-x-3">
+        {% csrf_token %}
+        <a href="{% url 'workorder_detail' workorder.pk %}" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-lg transition">Cancel</a>
+        <button type="submit" class="px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg transition shadow-md shadow-rose-600/20">
+            Confirm Delete
+        </button>
+    </form>
+</div>
+{% endblock %}

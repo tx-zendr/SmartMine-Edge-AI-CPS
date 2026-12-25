@@ -1,0 +1,136 @@
+# ==============================================================================
+# SMARTMINE EDGE AI-CPS: PREDICTIVE MAINTENANCE (PM) CENTRAL CONFIGURATION
+# ==============================================================================
+project:
+  name: "SmartMine Edge AI-CPS"
+  module: "Module 1: Predictive Maintenance (PM)"
+  version: "1.5.0-Enterprise"
+  seed: 42
+  environment: "Edge & Industrial CPS"
+
+# Global Execution Defaults
+execution:
+  n_jobs: -1
+  log_level: "INFO"
+  device: "cpu"  # Supported: "cpu", "edge_tpu"
+
+# ------------------------------------------------------------------------------
+# 1. Submodule: Epiroc Hydraulic Percussion Rock Drill Diagnostics (PHM 2022)
+# ------------------------------------------------------------------------------
+rock_drill:
+  enabled: true
+  machinery: "Epiroc Hydraulic Percussion Rock Drill"
+  sampling_rate_hz: 50000
+  channels: ["pin", "pdmp", "po"]
+  target_column: "fault_label"
+  group_column: "individual"
+  cycle_id_column: "cycle_id"
+  n_classes: 11
+  class_labels:
+    1: "1: NF_NoFault (Nominal)"
+    2: "2: T_ThickerDrillSteel"
+    3: "3: A_ASealMissing"
+    4: "4: B_BSealMissing"
+    5: "5: R_DamagedReturnAccum"
+    6: "6: S_LongerDrillSteel"
+    7: "7: D_DamperOrificeLarger"
+    8: "8: Q_LowDamperFlow"
+    9: "9: V_ValveWearFlat"
+    10: "10: O_ControlOutletOrificeLarger"
+    11: "11: C_LowChargeHPAccum"
+  cross_validation:
+    strategy: "GroupKFold"
+    n_splits: 5
+    group_by: "individual"
+  models:
+    selected_model: "lightgbm_f1.joblib"
+    available_checkpoints:
+      - "lightgbm_f1.joblib"
+      - "logistic_regression_f1.joblib"
+      - "catboost_f1.joblib"
+      - "random_forest_f1.joblib"
+      - "xgboost_f1.joblib"
+      - "rbf-svm_f1.joblib"
+      - "extra_trees_f1.joblib"
+      - "mlp_f1.joblib"
+  thresholds:
+    confidence_alert_threshold: 0.70
+    critical_faults: [5, 7, 8, 9, 11]
+
+# ------------------------------------------------------------------------------
+# 2. Submodule: 45 kW Motor & Gearbox Vibration CBM Engine (IEEE / PHM 2023)
+# ------------------------------------------------------------------------------
+vibration_cbm:
+  enabled: true
+  machinery: "45 kW Electric Motor & Helical Reducer Powertrain"
+  sampling_rate_hz: 20480
+  channels: ["acc_horizontal", "acc_axial", "acc_vertical", "tachometer"]
+  target_risk_column: "is_faulty"
+  target_severity_column: "severity_level"
+  models:
+    risk_classifier: "cbm_risk_classifier.txt"
+    severity_regressor: "cbm_severity_regressor.txt"
+  weibull_cbm:
+    beta_shape: 2.5
+    eta_nominal_hours: 200.0
+    reliability_target: 0.90
+  action_tiers:
+    tier_1:
+      name: "TIER-1: NORMAL RUN"
+      max_risk: 0.15
+      max_severity: 1.0
+      action: "Routine quarterly inspection. System fully nominal."
+    tier_2:
+      name: "TIER-2: WATCH"
+      max_risk: 0.40
+      max_severity: 3.0
+      action: "Log vibration trend. Re-inspect at next scheduled lubrication."
+    tier_3:
+      name: "TIER-3: PLAN MAINTENANCE"
+      max_risk: 0.75
+      max_severity: 6.0
+      action: "Schedule planned bearing/gear replacement within dynamic interval."
+    tier_4:
+      name: "TIER-4: IMMEDIATE INTERVENTION"
+      max_risk: 1.00
+      max_severity: 10.0
+      action: "Critical pitting degradation detected. Order immediate stoppage."
+
+# ------------------------------------------------------------------------------
+# 3. Submodule: Sulzer CFG-42 Potash Dewatering Centrifuge Monitoring
+# ------------------------------------------------------------------------------
+cfg42_centrifuge:
+  enabled: true
+  machinery: "Sulzer CFG-42 Industrial Dewatering Centrifuge"
+  site: "Arab Potash Company, Safi, Jordan"
+  sampling_interval_min: 1
+  channels:
+    torque: "Torque"
+    vibration: "Vibration"
+    temp_solid: "Bearing_Temp_SolidEnd"
+    temp_liquid: "Bearing_Temp_LiquidEnd"
+  regimes:
+    shutdown:
+      torque_max: 5.0
+      vibration_max: 1.0
+    idle_startup:
+      torque_max: 25.0
+    low_load:
+      torque_max: 60.0
+    normal_production:
+      torque_max: 85.0
+    heavy_load:
+      torque_min: 85.0
+  cds_formulation:
+    formula: "sqrt(0.5 * Z_v^2 + 0.3 * Z_ts^2 + 0.2 * Z_dt^2)"
+    weights:
+      vibration: 0.5
+      temp_solid: 0.3
+      delta_temp: 0.2
+  persistence:
+    window_minutes: 15
+    algorithm: "causal_circular_ring_buffer"
+  thresholds:
+    watch: 2.5
+    warning: 4.0
+    high: 6.0

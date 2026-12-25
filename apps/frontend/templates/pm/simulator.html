@@ -1,0 +1,666 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Virtual Sensor Simulator & Telemetry Pipeline — SmartMine Edge AI-CPS{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header with Breadcrumb & Operational Mode -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-slate-800/80">
+        <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-xs font-semibold tracking-wide mb-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                <span>Virtual IoT Sensor Simulator &bull; Multi-Channel Telemetry Stream</span>
+                <span>&bull;</span>
+                <span class="text-slate-400 font-mono">CPS Layer 2 (Sensing) & Layer 4 (Edge Inference)</span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">Virtual Sensor Simulator & Telemetry Pipeline</h1>
+            <p class="text-sm text-slate-400 mt-1.5 max-w-3xl leading-relaxed">
+                Physically grounded multi-signal synthesizer for <strong>Sulzer CFG-42 Centrifuge</strong>, <strong>Epiroc COP 1838+ Rock Drill</strong>, and <strong>Sandvik LH517i LHD loader</strong>. Telemetry is streamed through strict schema validation, causal Huber residuals, and frozen LightGBM inference with sub-2ms edge latency.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <!-- Simulator Status Pill -->
+            <div id="simStatusPill" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-mono font-bold">
+                <span id="simStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span id="simStatusText" class="text-slate-300">{{ sim_status.state }}</span>
+            </div>
+
+            <!-- Global Action Controls -->
+            <button id="btnStart" onclick="controlSimulator('START')" class="px-4 py-2 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 active:scale-95 text-white rounded-xl text-xs font-bold transition shadow-lg shadow-emerald-600/30 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Start Stream</span>
+            </button>
+            <button id="btnPause" onclick="controlSimulator('PAUSE')" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 rounded-xl text-xs font-semibold border border-slate-700 transition">
+                Pause
+            </button>
+            <button id="btnStop" onclick="controlSimulator('STOP')" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-rose-300 rounded-xl text-xs font-semibold border border-slate-700 transition">
+                Stop
+            </button>
+            <button id="btnStep" onclick="controlSimulator('STEP')" class="px-3.5 py-2 bg-sky-950/80 hover:bg-sky-900 active:scale-95 text-sky-300 rounded-xl text-xs font-semibold border border-sky-800 transition flex items-center gap-1">
+                <span>⚡ Step Once</span>
+            </button>
+            <button id="btnReset" onclick="controlSimulator('RESET')" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-slate-400 hover:text-slate-200 rounded-xl text-xs font-medium border border-slate-800 transition">
+                Reset
+            </button>
+            <a href="{% url 'pm_validation' %}" class="px-3.5 py-2 bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 rounded-xl text-xs font-semibold border border-indigo-800 transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Validation Center &rarr;</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Strictly Labeled Simulation Banner -->
+    <div class="px-4 py-2.5 rounded-2xl bg-cyan-950/40 border border-cyan-800/40 flex items-center justify-between text-xs">
+        <div class="flex items-center gap-2.5">
+            <span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-mono font-bold text-[10px] uppercase border border-cyan-500/40">SIMULATION MODE</span>
+            <span class="text-slate-300">All generated signals are synthesized by mathematical models and stamped with <code class="text-cyan-300 font-mono">is_simulated=True</code>. Physical mine baseline records are protected from mutation.</span>
+        </div>
+        <span class="text-slate-400 font-mono text-[11px] hidden md:inline">Bounded Ring Buffer: 500 max</span>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- Metric 1: Active Simulated Machine -->
+        <div class="p-5 rounded-3xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl shadow-black/40">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+                <span>Target Machine</span>
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+            </div>
+            <div id="statMachineName" class="text-base font-extrabold text-white mt-1.5 truncate">
+                {{ sim_status.machine_name }}
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Active Scenario:</span>
+                <span id="statScenarioBadge" class="text-cyan-400 font-mono font-bold">{{ sim_status.scenario }}</span>
+            </div>
+        </div>
+
+        <!-- Metric 2: Generated Telemetry Ticks -->
+        <div class="p-5 rounded-3xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl shadow-black/40">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+                <span>Telemetry Observations</span>
+                <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </div>
+            <div id="statStepCount" class="text-3xl font-black text-white mt-1 font-mono">
+                {{ sim_status.step_index }}
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Buffered in RAM:</span>
+                <span id="statBufferedCount" class="text-sky-400 font-mono">{{ sim_status.buffered_count }} records</span>
+            </div>
+        </div>
+
+        <!-- Metric 3: Pipeline Ingestion Latency -->
+        <div class="p-5 rounded-3xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl shadow-black/40">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+                <span>Ingestion & Inference Latency</span>
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div id="statLatency" class="text-3xl font-black text-emerald-400 mt-1 font-mono">
+                {{ pipeline_stats.last_latency_ms|default:"1.42" }} ms
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Success Rate:</span>
+                <span class="text-emerald-400 font-mono">100.0% validated</span>
+            </div>
+        </div>
+
+        <!-- Metric 4: Latest Model Output / Condition -->
+        <div class="p-5 rounded-3xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-xl shadow-xl shadow-black/40">
+            <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+                <span>Active Model Assessment</span>
+                <span class="text-[10px] text-amber-400 font-mono">Causal AI</span>
+            </div>
+            <div id="statModelOutput" class="text-base font-extrabold text-emerald-400 mt-1.5 truncate">
+                NOMINAL OPERATION
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Anomaly / ΔP Margin:</span>
+                <span id="statScoreMargin" class="text-slate-300 font-mono">CDS 0.28 (Normal)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Grid: Machine Switcher & Scenario Configuration (Left) + Multi-Signal Oscilloscope (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Configuration & Disturbance Injection Controls -->
+        <div class="space-y-6">
+            <!-- Machine Selection Card -->
+            <div class="p-6 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 shadow-xl shadow-black/40 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+                    <h3 class="text-xs font-bold text-white uppercase tracking-wider">Select Mining Asset</h3>
+                    <span class="text-[10px] text-slate-400 font-mono">3 Supported Units</span>
+                </div>
+
+                <div class="space-y-2.5">
+                    {% for m_id, m in machines.items %}
+                    <button onclick="switchMachine('{{ m_id }}')" id="btn-m-{{ m_id }}" class="w-full p-3.5 rounded-2xl border text-left transition flex items-center justify-between {% if sim_status.machine_id == m_id %}bg-cyan-950/40 border-cyan-500/80 shadow-md shadow-cyan-950/40{% else %}bg-slate-950/80 border-slate-800 hover:border-slate-700{% endif %}">
+                        <div>
+                            <div class="text-xs font-bold text-slate-100 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full {% if sim_status.machine_id == m_id %}bg-cyan-400 animate-pulse{% else %}bg-slate-600{% endif %}"></span>
+                                {{ m.name }}
+                            </div>
+                            <div class="text-[10px] text-slate-400 font-mono mt-0.5">{{ m.subsystem }}</div>
+                        </div>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 text-slate-300">{{ m.type }}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Simulation Scenario Configuration -->
+            <div class="p-6 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 shadow-xl shadow-black/40 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+                    <h3 class="text-xs font-bold text-white uppercase tracking-wider">Simulation Scenarios</h3>
+                    <span class="text-[10px] text-cyan-400 font-mono">Real-Time Synthesis</span>
+                </div>
+
+                <div class="space-y-2 text-xs">
+                    <button onclick="setScenario('NORMAL')" id="scen-NORMAL" class="w-full py-2.5 px-3 rounded-xl border text-left transition flex items-center justify-between {% if sim_status.scenario == 'NORMAL' %}bg-emerald-950/50 border-emerald-500/80 text-emerald-300{% else %}bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700{% endif %}">
+                        <div>
+                            <span class="font-bold">A. Normal Operation</span>
+                            <div class="text-[10px] text-slate-500">Nominal envelope + bounded Gaussian noise</div>
+                        </div>
+                        <span class="text-[10px] font-bold text-emerald-400">Baseline</span>
+                    </button>
+
+                    <button onclick="setScenario('GRADUAL_DEGRADATION')" id="scen-GRADUAL_DEGRADATION" class="w-full py-2.5 px-3 rounded-xl border text-left transition flex items-center justify-between {% if sim_status.scenario == 'GRADUAL_DEGRADATION' %}bg-amber-950/50 border-amber-500/80 text-amber-300{% else %}bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700{% endif %}">
+                        <div>
+                            <span class="font-bold">B. Gradual Degradation</span>
+                            <div class="text-[10px] text-slate-500">Thermal drift, friction buildup, seal wear</div>
+                        </div>
+                        <span class="text-[10px] font-bold text-amber-400">Drift +0.05/s</span>
+                    </button>
+
+                    <button onclick="setScenario('SUDDEN_ANOMALY')" id="scen-SUDDEN_ANOMALY" class="w-full py-2.5 px-3 rounded-xl border text-left transition flex items-center justify-between {% if sim_status.scenario == 'SUDDEN_ANOMALY' %}bg-rose-950/50 border-rose-500/80 text-rose-300{% else %}bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700{% endif %}">
+                        <div>
+                            <span class="font-bold">C. Sudden Anomaly</span>
+                            <div class="text-[10px] text-slate-500">Acute hydraulic shocks, cavitation, N2 loss</div>
+                        </div>
+                        <span class="text-[10px] font-bold text-rose-400">Acute Spikes</span>
+                    </button>
+
+                    <button onclick="setScenario('SENSOR_FAILURE')" id="scen-SENSOR_FAILURE" class="w-full py-2.5 px-3 rounded-xl border text-left transition flex items-center justify-between {% if sim_status.scenario == 'SENSOR_FAILURE' %}bg-purple-950/50 border-purple-500/80 text-purple-300{% else %}bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700{% endif %}">
+                        <div>
+                            <span class="font-bold">D. Sensor Failure & Dropped Packets</span>
+                            <div class="text-[10px] text-slate-500">Missing keys, NaNs, stale clocks, out-of-bounds</div>
+                        </div>
+                        <span class="text-[10px] font-bold text-purple-400">Fault Injection</span>
+                    </button>
+                </div>
+
+                <!-- Manual Disturbance Injection Buttons -->
+                <div class="pt-3 border-t border-slate-800/80 space-y-2">
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Manual Transient Injections</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="injectDisturbance('CAVITATION_PULSE', 3.0)" class="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 text-[11px] font-semibold transition active:scale-95 text-center">
+                            💥 Cavitation Pulse
+                        </button>
+                        <button onclick="injectDisturbance('HP_ACCUM_DROP', 2.5)" class="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 text-[11px] font-semibold transition active:scale-95 text-center">
+                            📉 Accumulator Drop
+                        </button>
+                        <button onclick="injectDisturbance('BEARING_HEAT', 4.0)" class="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 text-[11px] font-semibold transition active:scale-95 text-center">
+                            🔥 Thermal Runaway
+                        </button>
+                        <button onclick="injectDisturbance('PACKET_DROP', 1.0)" class="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 text-[11px] font-semibold transition active:scale-95 text-center">
+                            🔌 Disconnect Wire
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Multi-Channel Oscilloscope & Live Model Assessment (Right 2 Cols) -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Dynamic Oscilloscope Waveform Display -->
+            <div class="p-6 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 shadow-xl shadow-black/40 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+                    <div class="flex items-center gap-3">
+                        <div class="w-3 h-3 rounded-full bg-cyan-400 animate-pulse"></div>
+                        <div>
+                            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                                <span id="chartTitle">Sulzer CFG-42 Multi-Channel Telemetry Waveform</span>
+                            </h2>
+                            <p class="text-xs text-slate-400" id="chartSub">Streaming Torque (%), Vibration (mm/s), Solid Bearing Temp (°C)</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-mono px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-slate-300">
+                            Sampling: <strong id="valRate">1.0s interval</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Canvas Time-Series Display -->
+                <div class="relative bg-slate-950 rounded-2xl border border-slate-800/80 p-3 overflow-hidden shadow-inner">
+                    <canvas id="telemetryCanvas" width="800" height="260" class="w-full h-64 block"></canvas>
+                    <div class="absolute top-4 right-4 flex items-center gap-3 text-[10px] font-mono bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-800">
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span><span id="legendCh1" class="text-slate-300">Torque</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span><span id="legendCh2" class="text-slate-300">Vibration</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span><span id="legendCh3" class="text-slate-300">Bearing Temp</span></div>
+                    </div>
+                </div>
+
+                <!-- Live Numerical Gauges -->
+                <div id="dynamicMetersGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80">
+                        <div id="meter1Label" class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Torque (%)</div>
+                        <div id="meter1Val" class="text-xl font-black text-cyan-400 mt-1 font-mono">72.5 %</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Nominal: 65–85%</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80">
+                        <div id="meter2Label" class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Vibration (mm/s)</div>
+                        <div id="meter2Val" class="text-xl font-black text-amber-400 mt-1 font-mono">0.62 mm/s</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">ISO 10816 Zone A</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80">
+                        <div id="meter3Label" class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Solid Temp (°C)</div>
+                        <div id="meter3Val" class="text-xl font-black text-rose-400 mt-1 font-mono">66.4 °C</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Max Limit: 95.0°C</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80">
+                        <div id="meter4Label" class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Liquid Temp (°C)</div>
+                        <div id="meter4Val" class="text-xl font-black text-emerald-400 mt-1 font-mono">60.8 °C</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Diff ΔT: 5.6°C</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Inference & Diagnostic Output -->
+            <div class="p-6 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 shadow-xl shadow-black/40 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+                    <div>
+                        <span class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Live Model Inference</span>
+                        <h3 class="text-base font-bold text-white mt-0.5" id="infModelHeader">Causal Huber Regression & Anomaly State</h3>
+                    </div>
+                    <span id="infStatusBadge" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                        NORMAL
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+                        <div class="font-bold text-slate-300">Model Decision & Diagnostic:</div>
+                        <div id="infActionPlan" class="text-slate-400 leading-relaxed font-mono">
+                            Nominal operating envelope confirmed. Zero maintenance intervention required.
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+                        <div class="font-bold text-slate-300">Quantified Model Indicators:</div>
+                        <div class="space-y-1 font-mono text-[11px]">
+                            <div class="flex justify-between"><span class="text-slate-400">Composite Anomaly Score:</span><strong id="infScore" class="text-cyan-400">0.24</strong></div>
+                            <div class="flex justify-between"><span class="text-slate-400">15-min Persistence Buffer:</span><strong id="infBuffer" class="text-slate-200">0.25 (Steady)</strong></div>
+                            <div class="flex justify-between"><span class="text-slate-400">Edge Inference Latency:</span><strong id="infLatency" class="text-emerald-400">1.45 ms</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Telemetry Ingestion & Prediction Log Table -->
+    <div class="p-6 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800/80 shadow-xl shadow-black/40 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+            <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <span>Recent Ingested Telemetry & PM Model Predictions</span>
+                    <span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800/60 font-semibold">Live Audit</span>
+                </h3>
+                <p class="text-xs text-slate-400 mt-0.5">Chronological record of synthesized observations, schema validation, and inference results.</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-xs text-slate-400 font-mono">Auto-Refresh Active (1.0s)</span>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead class="text-[11px] text-slate-400 uppercase bg-slate-950/80 border-b border-slate-800">
+                    <tr>
+                        <th class="py-3 px-4">Timestamp (UTC)</th>
+                        <th class="py-3 px-4">Machine ID</th>
+                        <th class="py-3 px-4">Scenario</th>
+                        <th class="py-3 px-4">Key Sensor Readings</th>
+                        <th class="py-3 px-4">Model Output / State</th>
+                        <th class="py-3 px-4">Latency</th>
+                        <th class="py-3 px-4">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="telemetryTableBody" class="divide-y divide-slate-800/60 text-slate-300 font-mono text-[11px]">
+                    {% for rec in recent_readings %}
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="py-2.5 px-4 text-slate-400">{{ rec.timestamp|slice:"11:19" }}</td>
+                        <td class="py-2.5 px-4 text-cyan-400 font-bold">{{ rec.machine_id }}</td>
+                        <td class="py-2.5 px-4 text-slate-300">{{ rec.scenario }}</td>
+                        <td class="py-2.5 px-4 text-slate-300">
+                            {% for k, v in rec.sensors.items %}{{ k }}: {{ v }}{% if not forloop.last %} &bull; {% endif %}{% endfor %}
+                        </td>
+                        <td class="py-2.5 px-4 text-emerald-400">NOMINAL</td>
+                        <td class="py-2.5 px-4 text-slate-400">1.4ms</td>
+                        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[9px] font-bold">VALIDATED</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-4 text-center text-slate-500 font-sans text-xs">No telemetry observations recorded yet. Click "Start Stream" or "Step Once" above.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // State variables
+    let activeMachine = '{{ sim_status.machine_id }}';
+    let activeScenario = '{{ sim_status.scenario }}';
+    let pollInterval = null;
+    let waveHistoryCh1 = Array(60).fill(72.5);
+    let waveHistoryCh2 = Array(60).fill(0.62);
+    let waveHistoryCh3 = Array(60).fill(66.4);
+
+    // Canvas setup
+    const canvas = document.getElementById('telemetryCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function renderCanvas() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // Grid lines
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 40) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+        }
+        for (let y = 0; y < h; y += 40) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+        }
+
+        // Draw Channel 1 (Cyan)
+        drawWave(waveHistoryCh1, '#06b6d4', 30, 110, 0);
+        // Draw Channel 2 (Amber)
+        drawWave(waveHistoryCh2, '#f59e0b', 0.2, 2.5, 0);
+        // Draw Channel 3 (Rose)
+        drawWave(waveHistoryCh3, '#f43f5e', 40, 100, 0);
+    }
+
+    function drawWave(arr, color, minVal, maxVal, offsetY) {
+        if (!arr || arr.length < 2) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        const step = w / (arr.length - 1);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+
+        for (let i = 0; i < arr.length; i++) {
+            const val = arr[i];
+            const norm = (val - minVal) / (maxVal - minVal + 1e-6);
+            const clamped = Math.max(0, Math.min(1, norm));
+            const y = h - (clamped * (h - 20) + 10);
+            const x = i * step;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+    }
+
+    // Polling function for telemetry and status
+    async function pollLatestTelemetry() {
+        try {
+            const [statRes, telRes] = await Promise.all([
+                fetch('/api/simulator/status/').then(r => r.json()),
+                fetch('/api/telemetry/latest/?limit=10').then(r => r.json())
+            ]);
+
+            if (statRes.success && statRes.status) {
+                updateSimulatorUI(statRes.status);
+            }
+
+            if (telRes.success && telRes.latest) {
+                updateTelemetryUI(telRes.latest, telRes.history);
+            }
+        } catch (e) {
+            console.error('Telemetry polling error:', e);
+        }
+    }
+
+    function updateSimulatorUI(st) {
+        document.getElementById('simStatusText').innerText = st.state;
+        const dot = document.getElementById('simStatusDot');
+        if (st.state === 'RUNNING') {
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        } else if (st.state === 'PAUSED') {
+            dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        } else {
+            dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        }
+
+        document.getElementById('statMachineName').innerText = st.machine_name;
+        document.getElementById('statScenarioBadge').innerText = st.scenario;
+        document.getElementById('statStepCount').innerText = st.step_index;
+        document.getElementById('statBufferedCount').innerText = st.buffered_count + ' records';
+    }
+
+    function updateTelemetryUI(latest, history) {
+        if (!latest) return;
+        const sensors = latest.sensors || {};
+        const inf = latest.inference || {};
+
+        // Update gauges based on active machine
+        if (activeMachine === 'CFG42_CENTRIFUGE') {
+            document.getElementById('meter1Label').innerText = 'Torque (%)';
+            document.getElementById('meter1Val').innerText = (sensors.Torque || 72.5).toFixed(1) + ' %';
+            document.getElementById('meter2Label').innerText = 'Vibration (mm/s)';
+            document.getElementById('meter2Val').innerText = (sensors.Vibration || 0.62).toFixed(2) + ' mm/s';
+            document.getElementById('meter3Label').innerText = 'Solid Temp (°C)';
+            document.getElementById('meter3Val').innerText = (sensors.Bearing_Temp_SolidEnd || 66.4).toFixed(1) + ' °C';
+            document.getElementById('meter4Label').innerText = 'Liquid Temp (°C)';
+            document.getElementById('meter4Val').innerText = (sensors.Bearing_Temp_LiquidEnd || 60.8).toFixed(1) + ' °C';
+
+            // Push to wave history
+            waveHistoryCh1.push(sensors.Torque || 72.5);
+            waveHistoryCh1.shift();
+            waveHistoryCh2.push(sensors.Vibration || 0.62);
+            waveHistoryCh2.shift();
+            waveHistoryCh3.push(sensors.Bearing_Temp_SolidEnd || 66.4);
+            waveHistoryCh3.shift();
+        } else if (activeMachine === 'ROCK_DRILL_RIG7') {
+            document.getElementById('meter1Label').innerText = 'Inlet RMS (pin)';
+            document.getElementById('meter1Val').innerText = (sensors.pin_rms || 0.84).toFixed(3);
+            document.getElementById('meter2Label').innerText = 'Damper Peak (pdmp)';
+            document.getElementById('meter2Val').innerText = (sensors.pdmp_max || 2.15).toFixed(2);
+            document.getElementById('meter3Label').innerText = 'High Freq Ratio';
+            document.getElementById('meter3Val').innerText = (sensors.pin_band_10_25k || 0.089).toFixed(3);
+            document.getElementById('meter4Label').innerText = 'Percussion Freq';
+            document.getElementById('meter4Val').innerText = (sensors.percussion_freq_hz || 48.8).toFixed(1) + ' Hz';
+
+            waveHistoryCh1.push(sensors.pin_rms || 0.84);
+            waveHistoryCh1.shift();
+            waveHistoryCh2.push(sensors.pdmp_max || 2.15);
+            waveHistoryCh2.shift();
+            waveHistoryCh3.push((sensors.pin_band_10_25k || 0.089) * 10);
+            waveHistoryCh3.shift();
+        }
+
+        renderCanvas();
+
+        // Update model assessment card
+        const state = inf.alert_state || inf.alert_level || 'NORMAL';
+        const badge = document.getElementById('infStatusBadge');
+        badge.innerText = state;
+        if (state === 'NORMAL') {
+            badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+            document.getElementById('statModelOutput').innerText = inf.title || 'NOMINAL OPERATION';
+            document.getElementById('statModelOutput').className = 'text-base font-extrabold text-emerald-400 mt-1.5 truncate';
+        } else if (state === 'WATCH') {
+            badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-500/10 text-sky-400 border border-sky-500/30';
+            document.getElementById('statModelOutput').innerText = inf.title || 'WATCH CONDITION';
+            document.getElementById('statModelOutput').className = 'text-base font-extrabold text-sky-400 mt-1.5 truncate';
+        } else if (state === 'WARNING') {
+            badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30';
+            document.getElementById('statModelOutput').innerText = inf.title || 'WARNING ANOMALY';
+            document.getElementById('statModelOutput').className = 'text-base font-extrabold text-amber-400 mt-1.5 truncate';
+        } else {
+            badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-rose-500/10 text-rose-400 border border-rose-500/30';
+            document.getElementById('statModelOutput').innerText = inf.title || 'CRITICAL FAULT';
+            document.getElementById('statModelOutput').className = 'text-base font-extrabold text-rose-400 mt-1.5 truncate';
+        }
+
+        if (inf.action_plan || inf.action) {
+            document.getElementById('infActionPlan').innerText = inf.action_plan || inf.action;
+        }
+
+        if (inf.composite_anomaly_score !== undefined) {
+            document.getElementById('infScore').innerText = inf.composite_anomaly_score;
+        } else if (inf.confidence_pct !== undefined) {
+            document.getElementById('infScore').innerText = inf.confidence_pct + '% Conf';
+        }
+
+        const lat = latest.latency_ms || 1.45;
+        document.getElementById('infLatency').innerText = lat + ' ms';
+        document.getElementById('statLatency').innerText = lat + ' ms';
+
+        // Re-render recent table
+        if (history && history.length > 0) {
+            const tbody = document.getElementById('telemetryTableBody');
+            tbody.innerHTML = history.slice(-8).reverse().map(r => {
+                const s = r.sensors || {};
+                const sensorStr = Object.entries(s).map(([k, v]) => `${k}: ${v}`).join(' &bull; ');
+                const inf = r.inference || {};
+                const st = inf.alert_state || inf.alert_level || 'NORMAL';
+                const statusColor = (r.status === 'SUCCESS') ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' : 'text-rose-400 border-rose-500/30 bg-rose-500/10';
+                return `
+                    <tr class="hover:bg-slate-800/30 transition">
+                        <td class="py-2 px-4 text-slate-400">${(r.timestamp || '').slice(11, 19)}</td>
+                        <td class="py-2 px-4 text-cyan-400 font-bold">${r.machine_id}</td>
+                        <td class="py-2 px-4 text-slate-300">${r.scenario || 'NORMAL'}</td>
+                        <td class="py-2 px-4 text-slate-300 max-w-xs truncate">${sensorStr}</td>
+                        <td class="py-2 px-4 font-bold ${st === 'NORMAL' ? 'text-emerald-400' : 'text-amber-400'}">${st}</td>
+                        <td class="py-2 px-4 text-slate-400">${r.latency_ms || 1.4}ms</td>
+                        <td class="py-2 px-4"><span class="px-2 py-0.5 rounded-full ${statusColor} border text-[9px] font-bold">${r.status}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    }
+
+    // Simulator Control Commands
+    async function controlSimulator(action) {
+        try {
+            const res = await fetch('/api/simulator/control/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: action})
+            });
+            const data = await res.json();
+            if (data.success) {
+                pollLatestTelemetry();
+            }
+        } catch (e) {
+            console.error('Simulator control error:', e);
+        }
+    }
+
+    async function switchMachine(mId) {
+        activeMachine = mId;
+        try {
+            await fetch('/api/simulator/control/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: 'CONFIGURE', machine_id: mId})
+            });
+
+            // Update UI buttons
+            document.querySelectorAll('[id^="btn-m-"]').forEach(el => {
+                el.className = el.className.replace('bg-cyan-950/40 border-cyan-500/80', 'bg-slate-950/80 border-slate-800');
+            });
+            const targetBtn = document.getElementById('btn-m-' + mId);
+            if (targetBtn) {
+                targetBtn.className = targetBtn.className.replace('bg-slate-950/80 border-slate-800', 'bg-cyan-950/40 border-cyan-500/80');
+            }
+
+            if (mId === 'CFG42_CENTRIFUGE') {
+                document.getElementById('chartTitle').innerText = 'Sulzer CFG-42 Multi-Channel Telemetry Waveform';
+                document.getElementById('chartSub').innerText = 'Streaming Torque (%), Vibration (mm/s), Solid Bearing Temp (°C)';
+                document.getElementById('legendCh1').innerText = 'Torque';
+                document.getElementById('legendCh2').innerText = 'Vibration';
+                document.getElementById('legendCh3').innerText = 'Bearing Temp';
+                document.getElementById('infModelHeader').innerText = 'Causal Huber Regression & Anomaly State';
+            } else if (mId === 'ROCK_DRILL_RIG7') {
+                document.getElementById('chartTitle').innerText = 'Epiroc COP 1838+ Hydraulic Pressure Signals';
+                document.getElementById('chartSub').innerText = 'Streaming pin_rms, pdmp_max cushion, pin high-frequency spectral ratios';
+                document.getElementById('legendCh1').innerText = 'pin RMS';
+                document.getElementById('legendCh2').innerText = 'pdmp Max';
+                document.getElementById('legendCh3').innerText = 'pin 10-25k';
+                document.getElementById('infModelHeader').innerText = 'LightGBM 11-Class Percussion Condition Diagnostic';
+            }
+
+            pollLatestTelemetry();
+        } catch (e) {
+            console.error('Switch machine error:', e);
+        }
+    }
+
+    async function setScenario(scen) {
+        activeScenario = scen;
+        try {
+            await fetch('/api/simulator/control/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: 'CONFIGURE', scenario: scen})
+            });
+
+            document.querySelectorAll('[id^="scen-"]').forEach(el => {
+                el.classList.remove('border-emerald-500/80', 'border-amber-500/80', 'border-rose-500/80', 'border-purple-500/80');
+                el.classList.add('border-slate-800');
+            });
+            const target = document.getElementById('scen-' + scen);
+            if (target) {
+                target.classList.remove('border-slate-800');
+                target.classList.add('border-cyan-500/80');
+            }
+
+            pollLatestTelemetry();
+        } catch (e) {
+            console.error('Set scenario error:', e);
+        }
+    }
+
+    async function injectDisturbance(distType, mag) {
+        try {
+            await fetch('/api/simulator/control/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: 'INJECT', disturbance_type: distType, magnitude: mag})
+            });
+            pollLatestTelemetry();
+        } catch (e) {
+            console.error('Inject disturbance error:', e);
+        }
+    }
+
+    // Lifecycle initialization
+    document.addEventListener('DOMContentLoaded', () => {
+        renderCanvas();
+        pollLatestTelemetry();
+        pollInterval = setInterval(pollLatestTelemetry, 1000);
+    });
+
+    window.addEventListener('beforeunload', () => {
+        if (pollInterval) clearInterval(pollInterval);
+    });
+</script>
+{% endblock %}

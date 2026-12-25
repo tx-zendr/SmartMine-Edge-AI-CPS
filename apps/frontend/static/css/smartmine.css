@@ -1,0 +1,10 @@
+/* SmartMine Edge AI-CPS UI helper styles */
+:root {
+  --smartmine-accent: #14b8a6;
+  --smartmine-bg-surface: #0f172a;
+}
+
+.smartmine-badge-unavailable {
+  border-color: rgba(244, 63, 94, 0.35);
+  color: #fda4af;
+}

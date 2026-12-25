@@ -1,0 +1,373 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Cyber-Physical Maintenance Kanban & Dispatch Board{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 pb-5">
+        <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-xs font-bold uppercase tracking-wider mb-2 font-mono">
+                <span>⚡ Operations</span>
+                <span>&bull;</span>
+                <span>Cyber-Physical Closed-Loop Dispatch</span>
+            </div>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Maintenance Operations Kanban Board</h1>
+            <p class="text-xs md:text-sm text-slate-600 mt-1">
+                Live field dispatch tracking, edge ML diagnostic triage, technician assignments, and closed-loop resolution.
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <!-- View Toggle -->
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+                <button id="viewToggleKanban" onclick="switchView('kanban')" class="px-3.5 py-1.5 rounded-lg font-bold bg-white text-brand-700 shadow-2xs transition">
+                    Kanban Board
+                </button>
+                <button id="viewToggleTable" onclick="switchView('table')" class="px-3.5 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition">
+                    Audit Table
+                </button>
+            </div>
+            <a href="{% url 'workorder_create' %}" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span>New Work Order</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="p-4 rounded-2xl bg-white border border-slate-200 flex flex-wrap gap-3 items-center justify-between text-xs shadow-xs">
+        <form method="get" class="flex flex-wrap items-center gap-2.5 flex-1">
+            <input type="text" name="q" value="{{ current_q }}" placeholder="Search by order ID, asset, or title..." class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 w-64 focus:outline-none focus:border-brand-500 focus:bg-white transition text-xs">
+
+            <select name="priority" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-xs focus:outline-none focus:border-brand-500">
+                <option value="">All Priorities</option>
+                {% for code, label in priority_choices %}
+                <option value="{{ code }}" {% if current_priority == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition border border-slate-200">Filter</button>
+            {% if current_q or current_priority %}
+            <a href="{% url 'workorder_list' %}" class="text-slate-500 hover:text-brand-600 text-xs ml-1">Clear</a>
+            {% endif %}
+        </form>
+
+        <div class="text-[11px] text-slate-500 font-mono">
+            <span>Total Orders: <strong class="text-slate-800">{{ paginator.count|default:workorders|length }}</strong></span>
+        </div>
+    </div>
+
+    <!-- KANBAN BOARD VIEW -->
+    <div id="kanbanContainer" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
+        <!-- Column 1: OPEN (Pending Triage) -->
+        <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
+                    <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Pending Triage</h3>
+                </div>
+                <span id="count-open" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-brand-50 text-brand-700 border border-brand-200">
+                    {{ kanban_open|length }}
+                </span>
+            </div>
+
+            <div id="col-OPEN" class="space-y-3 min-h-[300px]">
+                {% for wo in kanban_open %}
+                <div id="card-{{ wo.order_id }}" class="kanban-card p-4 rounded-xl bg-white border border-slate-200 hover:border-brand-300 transition space-y-2.5 shadow-2xs">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-[10px] font-mono font-bold text-brand-700">{{ wo.order_id }}</span>
+                        <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase
+                            {% if wo.priority == 'CRITICAL' %}bg-rose-50 text-rose-700 border border-rose-200
+                            {% elif wo.priority == 'WARNING' %}bg-amber-50 text-amber-700 border border-amber-200
+                            {% else %}bg-slate-100 text-slate-600 border border-slate-200{% endif %}">
+                            {{ wo.priority }}
+                        </span>
+                    </div>
+
+                    <div>
+                        <a href="{% url 'workorder_detail' wo.pk %}" class="text-xs font-bold text-slate-900 hover:text-brand-600 hover:underline line-clamp-2">
+                            {{ wo.title }}
+                        </a>
+                        <div class="text-[10px] text-slate-500 font-mono mt-1">{{ wo.asset_id }} &bull; {{ wo.subsystem }}</div>
+                    </div>
+
+                    <p class="text-[11px] text-slate-600 line-clamp-2">{{ wo.action_plan|default:wo.description }}</p>
+
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span class="text-[10px] text-slate-400 font-mono">{{ wo.created_at|date:"M d, H:i" }}</span>
+                        <button onclick="advanceStatus('{{ wo.order_id }}', 'IN_PROGRESS')" class="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                            <span>Start Work</span> &rarr;
+                        </button>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-placeholder text-center py-8 text-xs text-slate-400">No pending triage orders.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Column 2: IN_PROGRESS (Field Technician Active) -->
+        <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">In Progress</h3>
+                </div>
+                <span id="count-in_progress" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    {{ kanban_in_progress|length }}
+                </span>
+            </div>
+
+            <div id="col-IN_PROGRESS" class="space-y-3 min-h-[300px]">
+                {% for wo in kanban_in_progress %}
+                <div id="card-{{ wo.order_id }}" class="kanban-card p-4 rounded-xl bg-white border border-amber-300 hover:border-amber-400 transition space-y-2.5 shadow-2xs">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-[10px] font-mono font-bold text-amber-700">{{ wo.order_id }}</span>
+                        <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase
+                            {% if wo.priority == 'CRITICAL' %}bg-rose-50 text-rose-700 border border-rose-200
+                            {% elif wo.priority == 'WARNING' %}bg-amber-50 text-amber-700 border border-amber-200
+                            {% else %}bg-slate-100 text-slate-600 border border-slate-200{% endif %}">
+                            {{ wo.priority }}
+                        </span>
+                    </div>
+
+                    <div>
+                        <a href="{% url 'workorder_detail' wo.pk %}" class="text-xs font-bold text-slate-900 hover:text-amber-700 hover:underline line-clamp-2">
+                            {{ wo.title }}
+                        </a>
+                        <div class="text-[10px] text-slate-500 font-mono mt-1">{{ wo.asset_id }} &bull; Assigned: {{ wo.assigned_to.username|default:"Field Tech" }}</div>
+                    </div>
+
+                    <p class="text-[11px] text-slate-600 line-clamp-2">{{ wo.action_plan|default:wo.description }}</p>
+
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span class="text-[10px] text-slate-400 font-mono">{{ wo.created_at|date:"M d, H:i" }}</span>
+                        <button onclick="advanceStatus('{{ wo.order_id }}', 'RESOLVED')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                            <span>Resolve</span> &rarr;
+                        </button>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-placeholder text-center py-8 text-xs text-slate-400">No active work orders.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Column 3: RESOLVED (Awaiting Verification) -->
+        <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Resolved</h3>
+                </div>
+                <span id="count-resolved" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    {{ kanban_resolved|length }}
+                </span>
+            </div>
+
+            <div id="col-RESOLVED" class="space-y-3 min-h-[300px]">
+                {% for wo in kanban_resolved %}
+                <div id="card-{{ wo.order_id }}" class="kanban-card p-4 rounded-xl bg-white border border-emerald-300 hover:border-emerald-400 transition space-y-2.5 shadow-2xs">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-[10px] font-mono font-bold text-emerald-700">{{ wo.order_id }}</span>
+                        <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                            RESOLVED
+                        </span>
+                    </div>
+
+                    <div>
+                        <a href="{% url 'workorder_detail' wo.pk %}" class="text-xs font-bold text-slate-900 hover:text-emerald-700 hover:underline line-clamp-2">
+                            {{ wo.title }}
+                        </a>
+                        <div class="text-[10px] text-slate-500 font-mono mt-1">{{ wo.asset_id }}</div>
+                    </div>
+
+                    <p class="text-[11px] text-slate-600 line-clamp-2">{{ wo.resolution_notes|default:wo.action_plan }}</p>
+
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                        <span class="text-[10px] text-slate-400 font-mono">{{ wo.created_at|date:"M d, H:i" }}</span>
+                        <button onclick="advanceStatus('{{ wo.order_id }}', 'CLOSED')" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 active:scale-95 text-white font-bold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                            <span>Sign Off</span> &rarr;
+                        </button>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="empty-placeholder text-center py-8 text-xs text-slate-400">No resolved orders awaiting sign-off.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Column 4: CLOSED (Archived) -->
+        <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Closed Log</h3>
+                </div>
+                <span id="count-closed" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                    {{ kanban_closed|length }}
+                </span>
+            </div>
+
+            <div id="col-CLOSED" class="space-y-3 min-h-[300px]">
+                {% for wo in kanban_closed %}
+                <div id="card-{{ wo.order_id }}" class="kanban-card p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-[10px] font-mono text-slate-500">{{ wo.order_id }}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[9px] bg-slate-200 text-slate-700 font-mono font-semibold">CLOSED</span>
+                    </div>
+                    <a href="{% url 'workorder_detail' wo.pk %}" class="text-xs font-semibold text-slate-700 hover:underline block truncate">
+                        {{ wo.title }}
+                    </a>
+                    <div class="text-[10px] text-slate-400 font-mono">{{ wo.asset_id }} &bull; Completed</div>
+                </div>
+                {% empty %}
+                <div class="empty-placeholder text-center py-8 text-xs text-slate-400">No closed orders in archive.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- TABULAR AUDIT VIEW (Hidden by default) -->
+    <div id="tableContainer" class="hidden p-6 rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead class="text-[11px] text-slate-500 uppercase bg-slate-50 border-b border-slate-200 font-mono">
+                    <tr>
+                        <th class="py-2.5 px-3">Order ID</th>
+                        <th class="py-2.5 px-3">Title & Summary</th>
+                        <th class="py-2.5 px-3">Asset Target</th>
+                        <th class="py-2.5 px-3">Priority</th>
+                        <th class="py-2.5 px-3">Status</th>
+                        <th class="py-2.5 px-3">Assigned To</th>
+                        <th class="py-2.5 px-3">Created</th>
+                        <th class="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    {% for wo in workorders %}
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2.5 px-3 font-mono font-bold text-brand-700">{{ wo.order_id }}</td>
+                        <td class="py-2.5 px-3 font-semibold text-slate-900">
+                            <a href="{% url 'workorder_detail' wo.pk %}" class="hover:text-brand-600 hover:underline">
+                                {{ wo.title }}
+                            </a>
+                        </td>
+                        <td class="py-2.5 px-3 text-slate-600">{{ wo.asset_id }}</td>
+                        <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold
+                                {% if wo.priority == 'CRITICAL' %}bg-rose-50 text-rose-700 border border-rose-200
+                                {% elif wo.priority == 'WARNING' %}bg-amber-50 text-amber-700 border border-amber-200
+                                {% else %}bg-slate-100 text-slate-600 border border-slate-200{% endif %}">
+                                {{ wo.get_priority_display }}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold
+                                {% if wo.status == 'OPEN' %}bg-brand-50 text-brand-700 border border-brand-200
+                                {% elif wo.status == 'IN_PROGRESS' %}bg-amber-50 text-amber-700 border border-amber-200
+                                {% elif wo.status == 'RESOLVED' %}bg-emerald-50 text-emerald-700 border border-emerald-200
+                                {% else %}bg-slate-100 text-slate-600 border border-slate-200{% endif %}">
+                                {{ wo.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-slate-600">{{ wo.assigned_to.username|default:"Unassigned" }}</td>
+                        <td class="py-2.5 px-3 text-slate-400 text-[11px] font-mono">{{ wo.created_at|date:"M d, H:i" }}</td>
+                        <td class="py-2.5 px-3 text-right space-x-2">
+                            <a href="{% url 'workorder_detail' wo.pk %}" class="text-brand-700 hover:underline font-semibold">View</a>
+                            <a href="{% url 'workorder_update' wo.pk %}" class="text-amber-700 hover:underline font-semibold">Edit</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="py-8 text-center text-slate-400">No work orders found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchView(view) {
+        const kanban = document.getElementById('kanbanContainer');
+        const table = document.getElementById('tableContainer');
+        const btnKanban = document.getElementById('viewToggleKanban');
+        const btnTable = document.getElementById('viewToggleTable');
+
+        if (view === 'kanban') {
+            kanban.classList.remove('hidden');
+            table.classList.add('hidden');
+            btnKanban.className = 'px-3.5 py-1.5 rounded-lg font-bold bg-white text-brand-700 shadow-2xs transition';
+            btnTable.className = 'px-3.5 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
+        } else {
+            kanban.classList.add('hidden');
+            table.classList.remove('hidden');
+            btnTable.className = 'px-3.5 py-1.5 rounded-lg font-bold bg-white text-brand-700 shadow-2xs transition';
+            btnKanban.className = 'px-3.5 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-slate-900 transition';
+        }
+    }
+
+    async function advanceStatus(orderId, newStatus) {
+        const card = document.getElementById(`card-${orderId}`);
+        if (!card) return;
+
+        try {
+            const res = await fetch('/api/work-orders/', {
+                method: 'PATCH',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    order_id: orderId,
+                    status: newStatus
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                const targetCol = document.getElementById(`col-${newStatus}`);
+                if (targetCol) {
+                    const empty = targetCol.querySelector('.empty-placeholder');
+                    if (empty) empty.remove();
+
+                    updateCardDom(card, orderId, newStatus);
+                    targetCol.prepend(card);
+                    updateColumnCounts();
+                }
+            } else {
+                alert('Could not update order: ' + (data.error || 'Server error'));
+            }
+        } catch(e) {
+            alert('Network error updating order status.');
+        }
+    }
+
+    function updateCardDom(card, orderId, newStatus) {
+        const actionBtn = card.querySelector('button');
+        if (!actionBtn) return;
+
+        if (newStatus === 'IN_PROGRESS') {
+            card.className = 'kanban-card p-4 rounded-xl bg-white border border-amber-300 hover:border-amber-400 transition space-y-2.5 shadow-2xs';
+            actionBtn.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-[10px] transition flex items-center gap-1 shadow-2xs';
+            actionBtn.innerHTML = '<span>Resolve</span> &rarr;';
+            actionBtn.setAttribute('onclick', `advanceStatus('${orderId}', 'RESOLVED')`);
+        } else if (newStatus === 'RESOLVED') {
+            card.className = 'kanban-card p-4 rounded-xl bg-white border border-emerald-300 hover:border-emerald-400 transition space-y-2.5 shadow-2xs';
+            actionBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 active:scale-95 text-white font-bold text-[10px] transition flex items-center gap-1 shadow-2xs';
+            actionBtn.innerHTML = '<span>Sign Off</span> &rarr;';
+            actionBtn.setAttribute('onclick', `advanceStatus('${orderId}', 'CLOSED')`);
+        } else if (newStatus === 'CLOSED') {
+            actionBtn.remove();
+            card.className = 'kanban-card p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 space-y-2';
+        }
+    }
+
+    function updateColumnCounts() {
+        ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'].forEach(status => {
+            const col = document.getElementById(`col-${status}`);
+            const count = col.querySelectorAll('.kanban-card').length;
+            const badge = document.getElementById(`count-${status.toLowerCase()}`);
+            if (badge) badge.innerText = count;
+        });
+    }
+</script>
+{% endblock %}

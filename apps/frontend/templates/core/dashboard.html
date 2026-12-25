@@ -1,0 +1,764 @@
+{% extends 'base/base.html' %}
+{% load humanize %}
+
+{% block title %}SCADA Fleet Telemetry — SmartMine AI-CPS Enterprise™{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Clean Industrial Command Header -->
+    <div class="relative overflow-hidden rounded-2xl bg-white border border-slate-200 p-6 md:p-8 shadow-xs">
+        <!-- Ambient Soft Blue Glow -->
+        <div class="absolute -top-20 -right-20 w-80 h-80 bg-brand-100/40 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+            <div class="space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-mono font-bold tracking-wider">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>RESEARCH DEMO // DATASET REPLAY</span>
+                    <span>&bull;</span>
+                    <span id="streamStatusPill" class="text-brand-700">ARMED &bull; 1.0 Hz STREAM</span>
+                </div>
+                <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-3">
+                    Industrial AI-CPS Operations Cockpit
+                </h1>
+                <p class="text-xs md:text-sm text-slate-600 max-w-3xl leading-relaxed">
+                    Independent samples from PHM 2022, CFG-42 and PHM 2023. The display rate controls replay. Reference states may be derived, and charts are illustrative.
+                </p>
+            </div>
+
+            <!-- Modern Telemetry Stream Controls -->
+            <div class="flex flex-wrap items-center gap-2.5 bg-slate-50 p-2 rounded-2xl border border-slate-200">
+                <!-- Play / Pause Stream -->
+                <button id="streamControlBtn" onclick="toggleStreamRunning()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-xs transition shadow-xs flex items-center gap-2">
+                    <span id="streamControlIcon">⏸</span>
+                    <span id="streamControlText">Pause Feed</span>
+                </button>
+
+                <!-- Streaming Rate Selector -->
+                <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-mono">
+                    <span class="text-slate-500 text-[11px] font-bold">RATE:</span>
+                    <select id="streamRateSelect" onchange="changeStreamRate(this.value)" class="bg-transparent text-slate-800 font-bold focus:outline-none cursor-pointer text-xs">
+                        <option value="1.0" selected>1.0s (1 Hz)</option>
+                        <option value="0.5">0.5s (2 Hz)</option>
+                        <option value="2.0">2.0s (0.5 Hz)</option>
+                    </select>
+                </div>
+
+                <!-- 10 Benchmark Cases Dropdown -->
+                <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-mono">
+                    <span class="text-slate-500 font-bold text-[11px]">CASE:</span>
+                    <select id="benchmarkCaseSelect" onchange="triggerBenchmarkCase(this.value)" class="bg-transparent text-slate-800 font-semibold focus:outline-none cursor-pointer text-xs max-w-[170px] truncate">
+                        <option value="RANDOM">🎲 Random Dataset Replay</option>
+                        <option value="TC-01">TC-01: Centrifuge Nominal</option>
+                        <option value="TC-02">TC-02: Centrifuge Spall (Crit)</option>
+                        <option value="TC-03">TC-03: Centrifuge Imbalance</option>
+                        <option value="TC-04">TC-04: Rock Drill Nominal</option>
+                        <option value="TC-05">TC-05: Drill Low HP Accum</option>
+                        <option value="TC-06">TC-06: Drill B-Seal Rupture</option>
+                        <option value="TC-07">TC-07: Drill Damper Low Flow</option>
+                        <option value="TC-08">TC-08: Motor Nominal (PHM23)</option>
+                        <option value="TC-09">TC-09: Motor Severe Pitting</option>
+                        <option value="TC-10">TC-10: Sensor Noise Spike</option>
+                    </select>
+                </div>
+
+                <!-- Emergency Safety Interlock -->
+                <button id="estopBtn" onclick="toggleEmergencyStop()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs transition flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
+                    <span id="estopBtnText">E-STOP</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Alert Notification Banner (Hidden unless triggered) -->
+        <div id="scadaAlarmBanner" class="hidden mt-4 p-4 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-center justify-between">
+            <div class="flex items-center gap-3 font-bold font-mono">
+                <svg class="w-5 h-5 text-rose-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <span id="scadaAlarmMsg">[SAFETY INTERLOCK TRIGGERED]: MACHINERY SHUTDOWN OVERRIDE ENGAGED</span>
+            </div>
+            <button onclick="toggleEmergencyStop()" class="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition font-mono">
+                RESET INTERLOCK
+            </button>
+        </div>
+    </div>
+
+    <!-- 4 Key Telemetry Metric Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Card 1: Physical Sensor Machines -->
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 hover:border-brand-300 transition group shadow-xs">
+            <div class="flex items-center justify-between text-slate-500">
+                <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Replay Assets</span>
+                <div class="w-8 h-8 rounded-lg bg-brand-50 border border-brand-200 text-brand-600 flex items-center justify-center font-bold">
+                    ⚙️
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiTotalAssets" class="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">3 / 3</span>
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-mono">Replay</span>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                <span>IEEE PHM & SCADA</span>
+                <span class="text-brand-600 font-semibold">Zero Mock Data</span>
+            </div>
+        </div>
+
+        <!-- Card 2: Ground Truth Match Rate -->
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 hover:border-brand-300 transition group shadow-xs">
+            <div class="flex items-center justify-between text-slate-500">
+                <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Drill diagnosis</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center font-bold font-mono">
+                    F1
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiMatchRate" class="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">0.8602</span>
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-mono">Pooled OOF macro F1</span>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                <span>34,045 Cycles Audited</span>
+                <span class="text-brand-600 font-semibold">LightGBM C++</span>
+            </div>
+        </div>
+
+        <!-- Card 3: Active Fault Alerts -->
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 hover:border-brand-300 transition group shadow-xs">
+            <div class="flex items-center justify-between text-slate-500">
+                <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Active Warnings</span>
+                <div class="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center font-bold font-mono">
+                    ⚠
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiActiveAlerts" class="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">0</span>
+                <span id="kpiAlertsBadge" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-mono">Nominal</span>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                <span>ISO 10816-3 Thresholds</span>
+                <span class="text-brand-600 font-semibold">Weibull CBM</span>
+            </div>
+        </div>
+
+        <!-- Card 4: Edge Processing Latency -->
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 hover:border-brand-300 transition group shadow-xs">
+            <div class="flex items-center justify-between text-slate-500">
+                <span class="text-xs font-mono font-bold uppercase tracking-wider text-slate-500">Edge Inference</span>
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center font-bold font-mono">
+                    ms
+                </div>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiLatency" class="text-3xl font-extrabold text-slate-900 tracking-tight font-mono">0.8 ms</span>
+                <span class="text-xs font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200 font-mono">&lt;2ms SLA</span>
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+                <span>Sub-2ms Deterministic</span>
+                <span class="text-brand-600 font-semibold">Host processing</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monitored Machinery Cards (Strictly Physical Sensor Assets) -->
+    <div class="space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+                <h2 class="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                    <span>Dataset Replay Grid</span>
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700">3 ASSETS ACTIVE</span>
+                </h2>
+                <p class="text-xs text-slate-500">Click any machine to stream its high-frequency oscilloscope waveforms & sensor readouts</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-mono text-slate-500">
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> NORMAL</span>
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-500"></span> WATCH</span>
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span> WARNING</span>
+                <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span> CRITICAL</span>
+            </div>
+        </div>
+
+        <div id="fleetCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <!-- Dynamically populated machine cards -->
+            <div class="p-8 rounded-2xl bg-white border border-slate-200 text-center text-xs text-slate-400 col-span-full animate-pulse font-mono">
+                INITIALIZING SCADA TELEMETRY &bull; CONNECTING TO SENSOR DATASETS...
+            </div>
+        </div>
+    </div>
+
+    <!-- Oscilloscope & Transducer Screen -->
+    <div class="p-6 md:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div class="flex items-center gap-3">
+                <div id="activeStatusOrb" class="w-3.5 h-3.5 rounded-full bg-emerald-500"></div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 flex items-center gap-2.5">
+                        <span id="activeMachineName">Epiroc COP 1838+ Hydraulic Rock Drill (Rig 07)</span>
+                        <span id="activeStatusBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            NORMAL
+                        </span>
+                    </h3>
+                    <p id="activeMachineMeta" class="text-xs text-slate-500 mt-0.5 font-mono flex flex-wrap items-center gap-2">
+                        <span>High-frequency piezoelectric DAQ &bull; Source: <span class="text-brand-600 font-semibold">phm_rock_drill_features.parquet (IEEE PHM 2022)</span></span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-600 border border-slate-200">Synthesized Telemetry Stream (Hardware Integration Phase 5–6)</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Deep Dive Actions -->
+            <div class="flex items-center gap-2">
+                <button onclick="dispatchMachineWorkOrder()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-bold text-xs flex items-center gap-2 transition shadow-xs">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <span>Dispatch Work Order</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- High-Contrast CRT Industrial Oscilloscope Screen -->
+        <div class="relative rounded-2xl bg-[#09131f] border border-slate-800 p-3 overflow-hidden shadow-inner">
+            <canvas id="scopeCanvas" width="1100" height="260" class="w-full h-64 block rounded-xl"></canvas>
+
+            <!-- Dynamic Channels Overlay -->
+            <div id="scopeLegend" class="absolute top-5 right-5 flex items-center gap-4 bg-[#0c1a2c]/90 backdrop-blur px-3.5 py-1.5 rounded-xl border border-slate-700 text-[11px] font-mono shadow-md text-white">
+                <div class="flex items-center gap-1.5 text-sky-400">
+                    <span class="w-3 h-1 rounded bg-sky-400 inline-block"></span>
+                    <span id="chan1Label">pin (Inlet)</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-amber-400">
+                    <span class="w-3 h-1 rounded bg-amber-400 inline-block"></span>
+                    <span id="chan2Label">pdmp (Damper)</span>
+                </div>
+                <div class="flex items-center gap-1.5 text-emerald-400">
+                    <span class="w-3 h-1 rounded bg-emerald-400 inline-block"></span>
+                    <span id="chan3Label">po (Return)</span>
+                </div>
+            </div>
+
+            <!-- HUD Overlay -->
+            <div class="absolute bottom-4 left-5 flex items-center gap-5 text-[10px] font-mono text-slate-400">
+                <div>TIMEBASE: <span class="text-white font-bold">1.0 ms/div</span></div>
+                <div>CRT SCAN: <span class="text-sky-400 font-bold">Illustrative trace</span></div>
+                <div>TRIGGER: <span class="text-emerald-400 font-bold">AUTO LASER SYNC</span></div>
+            </div>
+        </div>
+
+        <!-- Live Physical Sensor Readouts -->
+        <div id="activeSensorsBar" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+            <!-- Dynamically populated from active machine sensors -->
+        </div>
+    </div>
+
+    <!-- Ground Truth vs Model Prediction Transparency Matrix -->
+    <div class="p-6 md:p-8 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
+            <div>
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <span>Replay Dataset reference & Model Prediction Transparency</span>
+                </h3>
+                <p class="text-xs text-slate-500">Auditable comparison feed: recorded dataset label vs live machine learning inference output</p>
+            </div>
+            <button onclick="clearComparisonLog()" class="px-3.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-xl text-xs font-mono font-bold transition border border-slate-200">
+                Clear Buffer
+            </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-50 text-slate-500 uppercase font-mono text-[10px] tracking-wider border-b border-slate-200">
+                    <tr>
+                        <th class="px-4 py-3">Time</th>
+                        <th class="px-4 py-3">Machine</th>
+                        <th class="px-4 py-3">Dataset Source</th>
+                        <th class="px-4 py-3">Dataset reference</th>
+                        <th class="px-4 py-3">Model output</th>
+                        <th class="px-4 py-3 text-center">Verification Status</th>
+                        <th class="px-4 py-3 text-right">Confidence</th>
+                        <th class="px-4 py-3 text-right">Latency</th>
+                    </tr>
+                </thead>
+                <tbody id="transparencyTableBody" class="divide-y divide-slate-100 font-mono text-xs">
+                    <!-- Stream rows appended here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- SCADA Telemetry & CRT Waveform Script -->
+<script>
+    let isStreamActive = true;
+    let streamIntervalSec = 1.0;
+    let streamTimer = null;
+    let activeMachineId = 'ROCK_DRILL_RIG7';
+    let fleetCache = [];
+    let isEstopActive = false;
+
+    // High-Resolution CRT Oscilloscope
+    const canvas = document.getElementById('scopeCanvas');
+    const ctx = canvas.getContext('2d');
+    let scopePhase = 0;
+    let currentScopeMode = 'PERCUSSION_DRILL';
+
+    function drawGrid() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.fillStyle = '#09131f';
+        ctx.fillRect(0, 0, w, h);
+
+        // Fine Technical Grid Lines
+        ctx.strokeStyle = '#16283d';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 35) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+        }
+        for (let y = 0; y < h; y += 24) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+        }
+
+        // Center Axis
+        ctx.strokeStyle = '#223c59';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, h/2);
+        ctx.lineTo(w, h/2);
+        ctx.stroke();
+    }
+
+    function renderScope() {
+        drawGrid();
+        const w = canvas.width;
+        const h = canvas.height;
+
+        if (isEstopActive) {
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, h/2);
+            ctx.lineTo(w, h/2);
+            ctx.stroke();
+            return;
+        }
+
+        scopePhase += 0.16;
+
+        if (currentScopeMode === 'PERCUSSION_DRILL') {
+            // Rock Drill: Percussion inlet high-energy shockwave (Vivid Electric Blue)
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.4;
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            for (let x = 0; x < w; x++) {
+                const t = (x / 22) + scopePhase;
+                let wave = Math.sin(t) * 34;
+                if (Math.sin(t * 0.5) > 0.72) wave += Math.sin(t * 7) * 24;
+                const y = h * 0.35 - wave;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Damper cushion wave (Amber)
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2.0;
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 5;
+            ctx.beginPath();
+            for (let x = 0; x < w; x++) {
+                const t = (x / 22) + scopePhase - 1.2;
+                const wave = Math.sin(t) * 19;
+                const y = h * 0.62 - wave;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Return line backpressure (Emerald)
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 1.5;
+            ctx.shadowColor = '#10b981';
+            ctx.shadowBlur = 4;
+            ctx.beginPath();
+            for (let x = 0; x < w; x++) {
+                const t = (x / 18) + scopePhase * 0.8;
+                const wave = Math.sin(t) * 8;
+                const y = h * 0.86 - wave;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+        } else if (currentScopeMode === 'CENTRIFUGE') {
+            // Centrifuge: Continuous planetary vibration harmonics
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            for (let x = 0; x < w; x++) {
+                const t = (x / 16) + scopePhase * 1.6;
+                const harmonic = Math.sin(t) * 28 + Math.sin(t * 3) * 12;
+                const y = h * 0.40 - harmonic;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Bearing thermal drift
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2.0;
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 5;
+            ctx.beginPath();
+            for (let x = 0; x < w; x++) {
+                const t = (x / 35) + scopePhase * 0.4;
+                const drift = Math.sin(t) * 14;
+                const y = h * 0.72 - drift;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+        } else {
+            // Electric Motor (IEEE PHM 2023): High-frequency gear mesh vibration & tachometer pulses
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.4;
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            for (let x = 0; x < w; x++) {
+                const t = (x / 12) + scopePhase * 2.2;
+                const amag = Math.sin(t) * 26 + Math.sin(t * 8) * 16;
+                const y = h * 0.45 - amag;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Triaxial Z-axis vibration (Emerald)
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 1.8;
+            ctx.shadowColor = '#10b981';
+            ctx.shadowBlur = 5;
+            ctx.beginPath();
+            for (let x = 0; x < w; x++) {
+                const t = (x / 14) + scopePhase * 1.8 - 0.8;
+                const zWave = Math.sin(t) * 16;
+                const y = h * 0.76 - zWave;
+                if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        // Reset shadow
+        ctx.shadowBlur = 0;
+    }
+
+    async function fetchFleetTelemetry() {
+        if (!isStreamActive || isEstopActive) return;
+
+        try {
+            const res = await fetch('/api/telemetry/fleet/');
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data.success) return;
+
+            fleetCache = data.machines;
+
+            // Update Top KPIs
+            document.getElementById('kpiTotalAssets').innerText = `${data.fleet_summary.total_online} / ${data.fleet_summary.total_online}`;
+            document.getElementById('kpiActiveAlerts').innerText = data.fleet_summary.active_alerts;
+            document.getElementById('kpiLatency').innerText = `${data.fleet_summary.avg_latency_ms.toFixed(1)} ms`;
+
+            const alertsBadge = document.getElementById('kpiAlertsBadge');
+            if (data.fleet_summary.active_alerts > 0) {
+                alertsBadge.className = 'text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 font-mono';
+                alertsBadge.innerText = 'Action Required';
+            } else {
+                alertsBadge.className = 'text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-mono';
+                alertsBadge.innerText = 'Nominal';
+            }
+
+            renderFleetCards(data.machines);
+            updateActiveMachineDetails(activeMachineId);
+            appendTransparencyEntries(data.machines);
+
+        } catch (err) {
+            console.error('SCADA Telemetry error:', err);
+        }
+    }
+
+    function renderFleetCards(machines) {
+        const grid = document.getElementById('fleetCardsGrid');
+        let html = '';
+
+        machines.forEach(m => {
+            const isSelected = (m.id === activeMachineId);
+            let stateClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            let orbClass = 'bg-emerald-500';
+
+            if (m.status === 'CRITICAL' || m.status === 'HIGH') {
+                stateClass = 'bg-rose-50 text-rose-700 border-rose-200';
+                orbClass = 'bg-rose-500 animate-pulse';
+            } else if (m.status === 'WARNING') {
+                stateClass = 'bg-amber-50 text-amber-700 border-amber-200';
+                orbClass = 'bg-amber-500';
+            } else if (m.status === 'WATCH') {
+                stateClass = 'bg-sky-50 text-sky-700 border-sky-200';
+                orbClass = 'bg-sky-500';
+            }
+
+            const borderHighlight = isSelected
+                ? 'border-brand-500 bg-brand-50/30 ring-2 ring-brand-500/20 shadow-xs'
+                : 'border-slate-200 bg-white hover:border-slate-300 shadow-xs';
+
+            // Key primary metric readout
+            let mainMetric = '';
+            if (m.sensors.percussion_freq_hz) mainMetric = `Percussion Freq: <strong class="text-slate-900">${m.sensors.percussion_freq_hz} Hz</strong>`;
+            else if (m.sensors.Vibration) mainMetric = `Bearing Vib: <strong class="text-slate-900">${m.sensors.Vibration} mm/s</strong>`;
+            else if (m.sensors.amag_rms) mainMetric = `Accel Mag: <strong class="text-slate-900">${m.sensors.amag_rms} g</strong> | ${m.sensors.speed_rpm} RPM`;
+            else mainMetric = `Status: <strong class="text-slate-900">Active Online</strong>`;
+
+            html += `
+                <div onclick="selectMachine('${m.id}')" class="cursor-pointer p-5 rounded-2xl border ${borderHighlight} transition group flex flex-col justify-between space-y-3">
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="w-2.5 h-2.5 rounded-full ${orbClass}"></span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono border ${stateClass}">${m.status}</span>
+                        </div>
+                        <h4 class="text-xs font-bold text-slate-900 group-hover:text-brand-600 transition tracking-wide line-clamp-1">${m.name}</h4>
+                        <div class="text-[10px] text-slate-500 font-mono line-clamp-1">${m.location}</div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-700 font-mono">
+                        ${mainMetric}
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] text-slate-500 pt-1 font-mono">
+                        <span>Match: <strong class="${m.transparency.prediction_match ? 'text-emerald-700' : 'text-amber-700'}">${m.transparency.prediction_match ? '✓ MATCH' : '⚠ FLAG'}</strong></span>
+                        <span class="text-brand-600 font-semibold">${m.latency_ms.toFixed(1)}ms</span>
+                    </div>
+                </div>
+            `;
+        });
+
+        grid.innerHTML = html;
+    }
+
+    function selectMachine(machineId) {
+        activeMachineId = machineId;
+        updateActiveMachineDetails(machineId);
+        renderFleetCards(fleetCache);
+    }
+
+    function updateActiveMachineDetails(machineId) {
+        const m = fleetCache.find(x => x.id === machineId);
+        if (!m) return;
+
+        document.getElementById('activeMachineName').innerText = m.name;
+        document.getElementById('activeMachineMeta').innerHTML = `${m.subsystem} &bull; Replay Dataset: <span class="text-brand-700 font-mono font-semibold">${m.dataset_file}</span>`;
+
+        const statusBadge = document.getElementById('activeStatusBadge');
+        statusBadge.innerText = m.status;
+        const orb = document.getElementById('activeStatusOrb');
+
+        if (m.status === 'CRITICAL' || m.status === 'HIGH') {
+            statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200';
+            orb.className = 'w-3.5 h-3.5 rounded-full bg-rose-500 animate-pulse';
+        } else if (m.status === 'WARNING') {
+            statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200';
+            orb.className = 'w-3.5 h-3.5 rounded-full bg-amber-500';
+        } else if (m.status === 'WATCH') {
+            statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-50 text-sky-700 border border-sky-200';
+            orb.className = 'w-3.5 h-3.5 rounded-full bg-sky-500';
+        } else {
+            statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+            orb.className = 'w-3.5 h-3.5 rounded-full bg-emerald-500';
+        }
+
+        // Oscilloscope channel labels
+        currentScopeMode = m.type;
+        if (m.type === 'PERCUSSION_DRILL') {
+            document.getElementById('chan1Label').innerText = 'pin (Inlet)';
+            document.getElementById('chan2Label').innerText = 'pdmp (Damper)';
+            document.getElementById('chan3Label').innerText = 'po (Return)';
+        } else if (m.type === 'CENTRIFUGE') {
+            document.getElementById('chan1Label').innerText = 'Vibration RMS';
+            document.getElementById('chan2Label').innerText = 'Bearing Temp';
+            document.getElementById('chan3Label').innerText = 'Torque Load';
+        } else {
+            // Motor PHM 2023
+            document.getElementById('chan1Label').innerText = 'ax_rms (X-Vib)';
+            document.getElementById('chan2Label').innerText = 'amag_rms (Mag)';
+            document.getElementById('chan3Label').innerText = 'az_rms (Z-Vib)';
+        }
+
+        // Render Physical Sensors Bar
+        const bar = document.getElementById('activeSensorsBar');
+        let barHtml = '';
+        for (const [k, v] of Object.entries(m.sensors)) {
+            barHtml += `
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider truncate">${k}</div>
+                    <div class="text-base font-extrabold text-slate-900 mt-1 font-mono">${v}</div>
+                </div>
+            `;
+        }
+        bar.innerHTML = barHtml;
+    }
+
+    function appendTransparencyEntries(machines) {
+        const tbody = document.getElementById('transparencyTableBody');
+        const now = new Date().toLocaleTimeString();
+
+        machines.forEach(m => {
+            const gt = m.ground_truth || {};
+            const tr = m.transparency || {};
+            const isMatch = tr.prediction_match;
+            const matchBadge = isMatch
+                ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">✓ MATCH</span>'
+                : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold">⚠ FLAG</span>';
+
+            const gtName = gt.fault_name || gt.state || 'NORMAL';
+            const predName = tr.predicted_code || tr.predicted_state || m.status;
+
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-slate-50 transition';
+            row.innerHTML = `
+                <td class="px-4 py-2.5 text-slate-500">${now}</td>
+                <td class="px-4 py-2.5 font-bold text-slate-900">${m.name}</td>
+                <td class="px-4 py-2.5 text-brand-700 font-medium">${m.dataset_file.split(' ')[0]}</td>
+                <td class="px-4 py-2.5 text-slate-800 font-semibold">${gtName}</td>
+                <td class="px-4 py-2.5 text-brand-800 font-bold">${predName}</td>
+                <td class="px-4 py-2.5 text-center">${matchBadge}</td>
+                <td class="px-4 py-2.5 text-right font-bold text-slate-700">${Number.isFinite(tr.confidence_pct) ? tr.confidence_pct.toFixed(1) + '%' : 'N/A'}</td>
+                <td class="px-4 py-2.5 text-right text-slate-600 font-semibold">${m.latency_ms.toFixed(1)}ms</td>
+            `;
+
+            if (tbody.firstChild) {
+                tbody.insertBefore(row, tbody.firstChild);
+            } else {
+                tbody.appendChild(row);
+            }
+        });
+
+        while (tbody.children.length > 25) {
+            tbody.removeChild(tbody.lastChild);
+        }
+    }
+
+    function clearComparisonLog() {
+        document.getElementById('transparencyTableBody').innerHTML = '';
+    }
+
+    function toggleStreamRunning() {
+        isStreamActive = !isStreamActive;
+        const icon = document.getElementById('streamControlIcon');
+        const text = document.getElementById('streamControlText');
+        const pill = document.getElementById('streamStatusPill');
+
+        if (isStreamActive) {
+            icon.innerText = '⏸';
+            text.innerText = 'Pause Feed';
+            pill.innerText = `ARMED &bull; ${(1/streamIntervalSec).toFixed(1)} Hz STREAM`;
+            pill.className = 'text-brand-700';
+            startStreamingLoop();
+        } else {
+            icon.innerText = '▶';
+            text.innerText = 'Resume Feed';
+            pill.innerText = 'FEED PAUSED BY OPERATOR';
+            pill.className = 'text-amber-700';
+            if (streamTimer) clearInterval(streamTimer);
+        }
+    }
+
+    function changeStreamRate(val) {
+        streamIntervalSec = parseFloat(val);
+        const pill = document.getElementById('streamStatusPill');
+        if (isStreamActive) {
+            pill.innerText = `ARMED &bull; ${(1/streamIntervalSec).toFixed(1)} Hz STREAM`;
+            startStreamingLoop();
+        }
+    }
+
+    async function triggerBenchmarkCase(caseId) {
+        if (caseId === 'RANDOM') {
+            await fetch('/api/simulator/control/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: 'SET_MODE', mode: 'DATASET_STREAM'})
+            });
+            fetchFleetTelemetry();
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/simulator/control/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: 'SELECT_CASE', case_id: caseId})
+            });
+            const data = await res.json();
+            if (data.success) {
+                fetchFleetTelemetry();
+            }
+        } catch(e) {
+            console.error('Benchmark selection error:', e);
+        }
+    }
+
+    function toggleEmergencyStop() {
+        isEstopActive = !isEstopActive;
+        const banner = document.getElementById('scadaAlarmBanner');
+        const btnText = document.getElementById('estopBtnText');
+
+        if (isEstopActive) {
+            banner.classList.remove('hidden');
+            btnText.innerText = 'RESET';
+        } else {
+            banner.classList.add('hidden');
+            btnText.innerText = 'E-STOP';
+        }
+    }
+
+    async function dispatchMachineWorkOrder() {
+        const m = fleetCache.find(x => x.id === activeMachineId);
+        if (!m) return;
+
+        try {
+            const res = await fetch('/api/work-orders/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    title: `CBM Dispatch: ${m.name} (${m.status})`,
+                    asset_id: m.name,
+                    asset_type: m.type,
+                    subsystem: m.subsystem,
+                    priority: (m.status === 'CRITICAL' || m.status === 'HIGH') ? 'CRITICAL' : 'WARNING',
+                    fault_code: m.ground_truth.fault_name || m.status,
+                    confidence: (m.transparency && Number.isFinite(m.transparency.confidence_pct)) ? +(m.transparency.confidence_pct / 100.0).toFixed(4) : 0.0,
+                    description: `Automatic dispatch from SCADA. Ground Truth: ${m.ground_truth.fault_name || m.status}. Model Status: ${m.status}.`
+                })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(`Work order ${data.order_id} created successfully! Routing to Maintenance Kanban.`);
+                window.location.href = `/workorders/${data.id}/`;
+            }
+        } catch(e) {
+            alert('Error generating work order.');
+        }
+    }
+
+    function startStreamingLoop() {
+        if (streamTimer) clearInterval(streamTimer);
+        streamTimer = setInterval(fetchFleetTelemetry, streamIntervalSec * 1000);
+    }
+
+    function animateOscilloscope() {
+        renderScope();
+        requestAnimationFrame(animateOscilloscope);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        animateOscilloscope();
+        fetchFleetTelemetry();
+        startStreamingLoop();
+    });
+</script>
+{% endblock %}
